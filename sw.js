@@ -1,5 +1,5 @@
 // Guarda el juego en el movil para jugar sin conexion. Al cambiar algo, sube el numero de version.
-const VERSION = 'marcos-3';
+const VERSION = 'marcos-4';
 const FICHEROS = ['./', 'index.html', 'estilo.css', 'manifest.json', 'js/datos.js', 'js/logica.js', 'js/dibujo.js', 'js/three.min.js', 'js/jugada.js', 'js/modelos.js', 'js/personaje.js', 'js/escena.js', 'js/juego.js',
   'fonts/titulo.woff2', 'fonts/texto.woff2', 'fonts/texto-fuerte.woff2', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHEROS)).then(() => self.skipWaiting())));

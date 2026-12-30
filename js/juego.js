@@ -15,7 +15,7 @@
   const corazon = l => `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 21C3 14 2 10 2 7.500A5.200 5.200 0 0 1 12 5.500 5.200 5.200 0 0 1 22 7.500C22 10 21 14 12 21Z" fill="${l ? '#ff4f7b' : '#6a4aa8'}"/></svg>`;
   const estrella = (l, n = 24) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24"><path d="M12 1.500l3.200 6.800 7.300 1-5.300 5.200 1.300 7.400L12 18.300 5.500 21.900l1.300-7.400L1.500 9.300l7.300-1z" fill="${l ? '#e8590c' : '#cfc6e3'}"/></svg>`;
 
-  function ver(q) { pantalla = q; for (const s of ['inicio', 'perfiles', 'mapa', 'duelo', 'vestuario']) $(s).hidden = s !== q; if (q === 'inicio') inicio(); if (q === 'mapa') barra(); }
+  function ver(q) { pantalla = q; for (const s of ['inicio', 'perfiles', 'todos', 'mapa', 'duelo', 'vestuario']) $(s).hidden = s !== q; if (q === 'inicio') inicio(); if (q === 'mapa') barra(); }
   // ventana con titulo, contenido y botones [texto, accion, clase]
   function hoja(tit, html, bot, dib) {
     $('hoja').innerHTML = `${dib ? '<canvas id="dib"></canvas>' : ''}<h2>${tit}</h2>${html}${bot.map((b, i) => `<button data-b="${i}" class="${b[2] || ''}">${b[0]}</button>`).join('')}`;
@@ -31,10 +31,19 @@
     const q = perfil(); $('bPerfil').innerHTML = q ? `<span>Perfil: <b>${limpio(q.nombre)}</b></span><small>Nivel ${P.h.nivel} · Cambiar</small>` : '<span>Crear mi perfil</span>';
     for (const b of ['bPersonaje', 'bEquipo', 'bTutorial']) $(b).disabled = !q;
     $('portada').style.height = $('bPerfil').offsetTop + $('menu').offsetTop - 4 + 'px';
-    $('mapas').innerHTML = D.mapas.map((m, i) => { const ab = i <= P.abierto, cur = P.m && P.m.i === i;
-      return `<button data-m="${i}" ${ab ? '' : 'disabled'}><span><span class="nom">${m.nombre}</span><small>${P.pend ? 'Tienes un premio por elegir' : !ab ? 'Gana el mapa anterior para abrirlo' : cur ? 'Continuar donde lo dejaste' : P.estrellas[i] ? 'Volver a jugar' : 'Jugar'}</small></span><svg width="80" height="26" role="img" aria-label="${P.estrellas[i]} de 3 estrellas">${[0, 1, 2].map(k => `<g transform="translate(${k * 27} 0)">${estrella(k < P.estrellas[i])}</g>`).join('')}</svg></button>`; }).join('');
+    $('mapas').innerHTML = ficha(P.m ? P.m.i : P.abierto);
   }
-  $('mapas').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; const i = +b.dataset.m;
+  // boton de un mapa. En el inicio sale el que toca; en «Mapas», todos
+  const nota = i => P.pend ? 'Tienes un premio por elegir' : i > P.abierto ? 'Gana el mapa anterior para abrirlo' : P.m && P.m.i === i ? 'Continuar donde lo dejaste' : P.estrellas[i] ? 'Volver a jugar' : 'Jugar';
+  const tres = i => `<svg width="80" height="26" role="img" aria-label="${P.estrellas[i] || 0} de 3 estrellas">${[0, 1, 2].map(k => `<g transform="translate(${k * 27} 0)">${estrella(k < P.estrellas[i])}</g>`).join('')}</svg>`;
+  const ficha = i => `<button data-m="${i}"><span><span class="nom">${D.mapas[i].nombre}</span><small>${nota(i)}</small></span>${tres(i)}</button>`;
+  function todos() { ver('todos'); $('suma').textContent = `${estrellas(P)} de ${D.mapas.length * 3} estrellas`;
+    const cuenta = (m, q) => m.plano.join('').split('').filter(c => q.includes(c)).length;
+    $('islas').innerHTML = Array.from({ length: Math.max(D.previstos, D.mapas.length) }, (_, i) => { const m = D.mapas[i]; if (!m) return `<div class="isla falta"><span class="nom">Mapa ${i + 1}</span><small>Próximamente</small></div>`;
+      return `<button class="isla" data-m="${i}" ${i <= P.abierto ? '' : 'disabled'}><canvas data-c="${i}" aria-hidden="true"></canvas><span><small>Mapa ${i + 1}</small><span class="nom">${m.nombre}</span>${tres(i)}<small>${cuenta(m, '123')} rivales y 1 jefe</small><small>${cuenta(m, 'C')} cofres y ${cuenta(m, 'G')} balones dorados</small><b>${nota(i)}</b></span></button>`; }).join('');
+    $('islas').scrollTop = 0; for (const c of $('islas').querySelectorAll('canvas')) { const i = +c.dataset.c, otra = L.nueva(); L.entrar(otra, i); const m = P.m && P.m.i === i ? P.m : otra.m; Dibujo.mapa(c, m, { px: m.x, py: m.y, cam: null, torm: P.m === m ? L.filaTormenta(m) : 99, ruta: [], id: yo(), mira: 1 }, 200); } }
+  $('bMapas').onclick = todos; $('bDeja').onclick = () => ver('inicio');
+  $('mapas').onclick = $('islas').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; const i = +b.dataset.m;
     if (!perfil()) return crear(() => vestuario(() => entrena(() => empezar(i))));
     if (P.pend) return premios();
     if (!P.personaje) return vestuario(() => entrena(() => empezar(i)));

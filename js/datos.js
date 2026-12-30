@@ -2,6 +2,7 @@
 // # roca  T arbol  ~ agua  . suelo  S salida  = puerta del estadio  B jefe
 // 1 robot  2 ninja  3 gigante  C cofre  G balon dorado  E zumo  M madera
 const DATOS = {
+  previstos: 8, // mapas que tendra el juego; los que aun no estan en la lista salen como «Proximamente»
   mapas: [
     { nombre: 'Playa Penalti', bioma: 'playa', tormenta: 8, jefe: 'nubarron',
       // rival de cada casilla 'columna,fila': f = fuerza (de -7, muy facil, a 8) y js = sus jugadas. De abajo arriba, cada vez mas dificil
