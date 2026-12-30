@@ -57,7 +57,7 @@
   function barra() {
     const m = P.m; if (!m) return; const n = L.pasosParaAvance(m), f = L.R.llaves - m.ganados;
     vidas('vida');
-    const hecho = m.g.some(f => f.includes('H')); $('cPuente').lastChild.textContent = hecho ? 'Puente hecho' : `Puente: ${Math.min(m.madera, L.R.puente)} de ${L.R.puente}`; $('cFuego').lastChild.textContent = `Fuego: ${m.fuego}`;
+    const hecho = m.g.some(f => f.includes('H')); const listo = !hecho && m.madera >= L.R.puente; $('cPuente').classList.toggle('lista', listo); $('cPuente').lastChild.textContent = hecho ? 'Puente hecho' : listo ? '¡Haz el puente!' : `Puente: ${Math.min(m.madera, L.R.puente)} de ${L.R.puente}`; $('cFuego').lastChild.textContent = `Fuego: ${m.fuego}`;
     $('mision').textContent = `${f > 0 ? `Gana ${f} ${f > 1 ? 'duelos' : 'duelo'} más para abrir el estadio.` : 'El estadio está abierto: busca al jefe.'} ${n ? `La tormenta avanza en ${n} ${n > 1 ? 'pasos' : 'paso'}.` : 'La tormenta ya no avanza.'}`;
   }
 
@@ -78,6 +78,15 @@
       aviso(''); obra = [x, y]; ruta = r; vista.ruta = r.slice(); return siguiente(); }
     obra = null; hoja('¿Construir el puente?', '<p>Usas tus 3 troncos. Así llegas al otro lado del agua.</p>', [['Construir', () => { L.puente(P, x, y); guardar(); barra(); late('cPuente'); pito(SON.bien); grita('¡Puente hecho!'); aviso('Ya puedes cruzar.'); }], ['Ahora no', null, 'claro']]);
   }
+  // tocar un contador explica para que sirve; con los 3 troncos, ensena donde va el puente
+  function orilla() { const m = P.m, r = m.g.findIndex((f, y) => f.some((c, x) => L.util(m, x, y))); if (r < 0) return false; vista.ojo = r; return true; }
+  $('cPuente').onclick = () => { if (ocupado || avance) return; const m = P.m, f = L.R.puente - m.madera;
+    if (m.g.some(q => q.includes('H'))) return hoja('Puente hecho', '<p>Ya puedes cruzar el agua.</p>', [['¡Vale!']], () => Dibujo.objeto($('dib'), 'M'));
+    if (f <= 0) { const n = ++tanda; aviso('Toca el agua que brilla para hacer el puente.'); if (orilla()) setTimeout(() => { if (n === tanda && vista) vista.ojo = undefined; }, 2200); return; }
+    hoja('Los troncos', `<p>Con 3 troncos haces un puente hasta el balón dorado.</p><p>${f > 1 ? `Te faltan ${f}` : 'Te falta 1'}: ${f > 1 ? 'búscalos' : 'búscalo'} por el mapa.</p>`, [['¡Vale!']], () => Dibujo.objeto($('dib'), 'M')); };
+  $('cFuego').onclick = () => { if (ocupado || avance) return; const n = P.m.fuego;
+    hoja('Los tiros de fuego', `<p>${n ? `Tienes ${n}. Para usarlo` : 'No tienes ninguno. Cada balón dorado da uno. Para usarlo'}:</p>${PASOS}`, [['¡Vale!']], () => Dibujo.objeto($('dib'), 'G')); };
+  const PASOS = '<ol><li>Entra en un duelo contra un rival.</li><li>Toca el botón «Fuego».</li><li>Tira a puerta: nadie lo para.</li></ol><p>Contra el jefe no vale.</p>';
   // recoger: el objeto vuela hasta su contador y sale en grande lo que da; la primera vez se explica antes
   const COGE = { madera: ['M', 'cPuente'], zumo: ['E', 'vida'], oro: ['G', 'cFuego'] }; let obra = null, tanda = 0;
   function late(id) { const e = $(id); e.classList.remove('late'); void e.offsetWidth; e.classList.add('late'); }
@@ -89,7 +98,7 @@
       grita(e.t === 'madera' ? `Tronco ${Math.min(m.madera, 3)} de 3` : e.t === 'zumo' ? `+${e.n} ${e.n > 1 ? 'corazones' : 'corazón'}` : '+1 tiro de fuego');
       aviso(e.t === 'madera' ? (listo ? '¡Ya puedes hacer el puente! Toca el agua que brilla.' : 'Junta 3 troncos para hacer un puente.') : e.t === 'zumo' ? 'El zumo te devuelve corazones.' : `Úsalo en un partido con el botón «Fuego». Balones dorados: ${m.oro} de 2.`);
       const v = $('vuela'), a = $('app').getBoundingClientRect(), b = $('tablero').getBoundingClientRect(), d = $(id).getBoundingClientRect(), x = b.left - a.left + geo.ox + (e.x + .5) * geo.z, y = b.top - a.top + geo.oy + (e.y + .3) * geo.z, X = d.left - a.left + (id === 'vida' ? d.width / 2 : 20), Y = d.top - a.top + d.height / 2;
-      const llega = sigue(() => { v.hidden = true; barra(); late(id); if (listo && m.g.some((f, r) => f.some((c, k) => { if (!L.util(m, k, r)) return false; vista.ojo = r; return true; }))) setTimeout(suelta, 1500); else setTimeout(suelta, 350); });
+      const llega = sigue(() => { v.hidden = true; barra(); late(id); if (listo && orilla()) setTimeout(suelta, 1500); else setTimeout(suelta, 350); });
       Dibujo.objeto(v, ch); v.hidden = false; const p = (x, y, s) => `translate(${x - 48}px,${y - 48}px) scale(${s})`; if (quieto || !v.animate) return setTimeout(llega, 600);
       v.animate([{ transform: p(x, y, .5) }, { transform: p(x, y - 40, 1.25), offset: .35 }, { transform: p(x, y - 40, 1.25), offset: .55 }, { transform: p(X, Y, .3) }], { duration: 950, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(llega, 950); };
     if (P.visto[ch]) return vuela(); P.visto[ch] = 1; guardar(); const o = D.objetos[ch]; hoja(o.nombre, `<p>${o.nota}</p>`, [['¡Vale!', vuela]], (c, w) => Dibujo.objeto($('dib'), ch)); pito(SON.cofre);
@@ -112,7 +121,7 @@
       if (e.t === 'rayo') { aviso('¡La tormenta te quita un corazón! Sube.'); pito(SON.rayo, .12, 'sawtooth'); }
       if (e.t === 'cofre') { ruta = []; vista.ruta = []; pito(SON.cofre); barra();
         const luego = ev.some(z => z.t === 'derrota') ? derrota : null; if (!e.o.k) { hoja('Cofre', '<p>Ya tienes todos los premios: te llevas un tiro de fuego.</p>', [['Seguir', luego]]); return; }
-        const q = D.premios[e.o.k]; hoja(q.nombre, `<p>Los cofres dan premios para tu personaje: ${{ baile: 'este es un baile', espalda: 'este va en la espalda', cabeza: 'este va en la cabeza', botas: 'estas son unas botas', estela: 'este es el rastro que deja tu balón' }[q.tipo]}.</p>`, [['Ponérmelo', () => { ponerse(e.o.k); vista.id = yo(); luego?.(); }], ['Guardarlo', luego, 'claro']], muestra(e.o.k)); return; }
+        const q = D.premios[e.o.k]; hoja(q.nombre, `<p>Los cofres dan premios para tu personaje: ${{ baile: 'este es un baile', espalda: 'este va en la espalda', cabeza: 'este va en la cabeza', botas: 'estas son unas botas', estela: 'este es el rastro que deja tu balón' }[q.tipo]}.</p><p>Si lo guardas, lo encontrarás en «Personaje», en el inicio.</p>`, [['Ponérmelo', () => { ponerse(e.o.k); vista.id = yo(); luego?.(); }], ['Guardarlo', luego, 'claro']], muestra(e.o.k)); return; }
       if (e.t === 'derrota') return derrota();
     }
     const c = ev.find(e => COGE[e.t]); if (c) return recoge(c);
@@ -186,19 +195,20 @@
     fuerajuego: 'Fuera de juego: tu compañero estaba por detrás del último defensa cuando pasaste.', lejos: 'Se ha quedado corto. Acércate antes con un pase.', tiempo: 'Se ha acabado el tiempo. Decide más deprisa.', encajado: 'Gol del rival. Fíjate en la curva del balón antes de lanzarte.' };
   const GRITO = { gol: '¡Gol!', parada: '¡Parada!', encajado: 'Gol rival', fuerajuego: 'Fuera de juego', portero: 'Paradón', corte: 'Cortado', robo: 'Robo', fuera: 'Fuera', tiempo: 'Tiempo' };
   function retar(e) { const d = L.duelo(P, e.c, e.x, e.y), n = d.js.length;
-    hoja(d.r.nombre, `<p>${d.r.nota}</p><p>${n > 1 ? `Completa ${n} jugadas` : 'Completa 1 jugada'} para ganar. Tienes ${L.R.intentos} intentos por jugada; si los gastas, pierdes un corazón.</p>`, [['Jugar', () => { if (!Escena.lista()) return sin3D(); duel = d; tut = null; ocupado = false; ver('duelo'); prepara(); }], ['Ahora no', null, 'claro']], cara(d.r.id)); }
+    hoja(d.r.nombre, `<p>${d.r.nota}</p><p>${n > 1 ? `Completa ${n} jugadas` : 'Completa 1 jugada'} para ganar. Tienes ${L.R.intentos} intentos por jugada; si los gastas, pierdes un corazón.</p>${!P.m.fuego ? '' : d.jefe ? '<p>Contra el jefe no puedes usar el tiro de fuego.</p>' : `<p>Puedes usar ${P.m.fuego > 1 ? 'tus tiros' : 'tu tiro'} de fuego.</p>`}`, [['Jugar', () => { if (!Escena.lista()) return sin3D(); duel = d; tut = null; ocupado = false; ver('duelo'); prepara(); }], ['Ahora no', null, 'claro']], cara(d.r.id)); }
   let festejo = 0; // ms hasta enfocar al protagonista tras ganar el duelo
   function prepara() {
     ponCam(false); toques.clear();
     const d = duel, def = D.jugadas[d.js[d.n]]; jug = Jugada.crear(def, L.atributos(P), d.f, d.r.id, d.r.reloj); jug.def = def; Escena.monta(jug, yo()); vidas('vidaD'); $('cuenta').innerHTML = `Jugada ${d.n + 1} de ${d.js.length}<br>Intento ${d.it + 1} de ${L.R.intentos}`;
     $('bSigue').hidden = $('grito').hidden = $('bSaltar').hidden = true; $('reloj').hidden = !(d.r.reloj && def.tipo === 'ataque'); $('fase').textContent = def.nombre; dicta();
+    if (tieneFuego() && !P.visto.F) { P.visto.F = 1; guardar(); hoja('Tienes un tiro de fuego', '<ol><li>Toca el botón «Fuego», arriba.</li><li>Traza hacia la portería.</li></ol><p>Nadie lo para. Si no marcas, no se gasta.</p>', [['¡Vale!']], () => Dibujo.objeto($('dib'), 'G')); }
   }
-  function dicta() { const j = jug; $('pista').textContent = tut ? j.def.texto : j.fuego ? 'Tiro de fuego listo: traza hacia la portería. El portero no llega.' : j.tipo === 'parada' && j.aro ? 'Eres el portero. Cuando chute, toca el círculo.' : j.tipo === 'parada' ? 'Eres el portero. Cuando chute, toca el punto de la portería adonde creas que irá.' : j.cab ? '¡Remate de cabeza! Traza hacia la portería.' : !j.toques && j.def.consejo ? j.def.consejo : Math.hypot(j.b.x, j.b.z) > 18 ? 'Desde tan lejos, el portero tiene tiempo de llegar. Acércate con un pase o un regate.' : j.toques ? 'Desde aquí ya puedes tirar.' : j.libre ? 'Traza un pase, un regate o un tiro.' : 'Traza un pase, un regate o un tiro. Cuidado con el fuera de juego: no pases a quien esté por detrás del último defensa.'; }
+  function dicta() { const j = jug; $('pista').textContent = tut ? j.def.texto : j.fuego ? 'Tiro de fuego listo: traza hacia la portería. El portero no llega.' : tieneFuego() && !P.visto.U ? 'Tienes un tiro de fuego: toca «Fuego» y tira a puerta. O juega sin gastarlo.' : j.tipo === 'parada' && j.aro ? 'Eres el portero. Cuando chute, toca el círculo.' : j.tipo === 'parada' ? 'Eres el portero. Cuando chute, toca el punto de la portería adonde creas que irá.' : j.cab ? '¡Remate de cabeza! Traza hacia la portería.' : !j.toques && j.def.consejo ? j.def.consejo : Math.hypot(j.b.x, j.b.z) > 18 ? 'Desde tan lejos, el portero tiene tiempo de llegar. Acércate con un pase o un regate.' : j.toques ? 'Desde aquí ya puedes tirar.' : j.libre ? 'Traza un pase, un regate o un tiro.' : 'Traza un pase, un regate o un tiro. Cuidado con el fuera de juego: no pases a quien esté por detrás del último defensa.'; }
   // tiro de fuego: se enciende con el boton y solo se gasta si acaba en gol
-  const puedeFuego = () => duel && !duel.jefe && P.m.fuego > 0 && puedeCam();
+  const tieneFuego = () => duel && !duel.jefe && P.m.fuego > 0 && jug.tipo === 'ataque', puedeFuego = () => tieneFuego() && puedeCam();
   $('bFuego').onclick = () => { if (!puedeFuego() || jug.fase !== 'piensa') return; jug.fuego = !jug.fuego; pito(jug.fuego ? SON.cofre : SON.cosa); dicta(); };
   function acabada() {
-    const ardio = jug.fin === 'gol' && jug.tr && jug.tr.fuego; if (ardio) P.m.fuego--;
+    const ardio = jug.fin === 'gol' && jug.tr && jug.tr.fuego; if (ardio) { P.m.fuego--; P.visto.U = 1; }
     const d = duel, bien = Jugada.exito(jug), r = L.resultado(P, d, bien); P.aprendido = true; guardar(); vidas('vidaD');
     pito(bien ? SON.gol : SON.mal); const g = $('grito'); g.hidden = false; g.textContent = ardio ? '¡Golazo!' : GRITO[jug.fin] || 'Fallo'; g.className = jug.tipo; const q = L.R.intentos - d.it;
     $('fase').textContent = bien ? 'Jugada conseguida' : r === 'repite' ? (q > 1 ? `Te quedan ${q} intentos` : 'Te queda 1 intento') : 'Pierdes un corazón'; $('pista').textContent = bien ? (r === 'gana' ? 'Has ganado el duelo.' : 'Vamos a por la siguiente jugada.') : FALLO[jug.fin];
@@ -265,7 +275,7 @@
         if ((jug.nev || 0) !== nev) { const k = jug.ev[jug.ev.length - 1].k; if (['recibe', 'salta'].includes(k)) { pito(SON.bien); if (!tut) dicta(); } if (['palo', 'despeje', 'bloqueo'].includes(k)) pito(SON.mal); }
         if (tut) { if (!tut.ok) miraTut(); } else if (jug.fase === 'fin') { dedo = null; acabada(); } }
       if (!$('reloj').hidden) $('reloj').firstElementChild.style.width = Math.max(0, jug.queda / jug.reloj * 100) + '%';
-      $('mandos').hidden = !puedeCam(); const fu = puedeFuego(); $('bFuego').hidden = !fu; if (fu) { $('bFuego').lastChild.textContent = jug.fuego ? 'Encendido' : `Fuego: ${P.m.fuego}`; $('bFuego').setAttribute('aria-pressed', !!jug.fuego); } $('bCentra').hidden = !Escena.movida();
+      $('mandos').hidden = !puedeCam(); const fu = puedeFuego(); $('bFuego').hidden = !fu; $('bFuego').classList.toggle('llama', !!fu && !jug.fuego && !P.visto.U); if (fu) { $('bFuego').lastChild.textContent = jug.fuego ? 'Encendido' : `Fuego: ${P.m.fuego}`; $('bFuego').setAttribute('aria-pressed', !!jug.fuego); } $('bCentra').hidden = !Escena.movida();
       if (festejo && (festejo -= dt) <= 0) { festejo = 0; Escena.enfoca(jug); const g = $('grito'); g.className = 'arriba'; g.textContent = '¡Superado!'; musica(P.look.baile || yo()); }
       Escena.pinta(jug, dt / 1000, t / 1000, dedo && jug.tipo === 'ataque' ? dedo.p : null, tut ? !tut.ok && jug.def.guia : duel && !duel.it && jug.def.guia);
     }
