@@ -35,13 +35,15 @@
     <div id="islas"></div>
   </section>
   <section id="mapa" hidden>
-    <header><button id="bSalir" class="mini" aria-label="Volver al inicio">‹</button><div id="vida" role="img"></div><span id="madera"></span><button id="bHeroe" class="mini ancho">Nivel</button></header>
+    <header><button id="bSalir" class="mini" aria-label="Volver al inicio">‹</button><div id="vida" role="img"></div><button id="bHeroe" class="mini ancho">Nivel</button></header>
+    <div id="bolsa"><span id="cPuente"><canvas width="96" height="96" aria-hidden="true"></canvas><b></b></span><span id="cFuego"><canvas width="96" height="96" aria-hidden="true"></canvas><b></b></span></div>
     <canvas id="tablero" aria-label="Mapa: toca una casilla para caminar"></canvas>
     <footer><p id="mision"></p><p id="aviso" aria-live="polite"></p></footer>
+    <strong id="logro" hidden></strong><canvas id="vuela" width="192" height="192" hidden aria-hidden="true"></canvas>
   </section>
   <section id="duelo" hidden>
     <header><button id="bRendir" class="mini" aria-label="Dejar el duelo">‹</button><div id="vidaD" role="img"></div><span id="cuenta"></span></header>
-    <div id="campo"><canvas id="tres" aria-label="Campo: traza con el dedo el pase o el tiro"></canvas><canvas id="trazo" aria-hidden="true"></canvas><div id="reloj" hidden><i></i></div><div id="mandos" hidden><button id="bCentra" class="mini" hidden>Centrar</button><button id="bCamara" class="mini" aria-pressed="false">Cámara</button></div><strong id="grito" hidden></strong></div>
+    <div id="campo"><canvas id="tres" aria-label="Campo: traza con el dedo el pase o el tiro"></canvas><canvas id="trazo" aria-hidden="true"></canvas><div id="reloj" hidden><i></i></div><div id="mandos" hidden><button id="bFuego" class="mini" aria-pressed="false" hidden><canvas width="96" height="96" aria-hidden="true"></canvas><b></b></button><button id="bCentra" class="mini" hidden>Centrar</button><button id="bCamara" class="mini" aria-pressed="false">Cámara</button></div><strong id="grito" hidden></strong></div>
     <footer><p id="fase"></p><p id="pista" aria-live="polite"></p><button id="bSigue" hidden>Seguir</button><button id="bSaltar" class="claro" hidden>Saltar el tutorial</button></footer>
   </section>
   <section id="vestuario" hidden>

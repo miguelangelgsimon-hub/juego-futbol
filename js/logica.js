@@ -6,11 +6,12 @@ const Logica = (D => {
   const elige = a => a[Math.floor(azar() * a.length)];
 
   const nueva = () => ({ v: 3, personaje: null, tutorial: false, abierto: 0, estrellas: D.mapas.map(() => 0), aprendido: false,
-    h: { nivel: 1, xp: 0, puntos: 0, at: { regate: 2, pase: 2, tiro: 2, defensa: 2 } }, premios: [], look: {}, hab: [], pend: null, m: null });
+    h: { nivel: 1, xp: 0, puntos: 0, at: { regate: 2, pase: 2, tiro: 2, defensa: 2 } }, premios: [], look: {}, hab: [], visto: {}, pend: null, m: null });
   // partidas guardadas con versiones anteriores: el equipo de los cofres pasa a sumar como nivel
   function alDia(p) {
-    const n = nueva(); for (const k of ['premios', 'look', 'hab', 'pend']) if (p[k] === undefined) p[k] = n[k];
+    const n = nueva(); for (const k of ['premios', 'look', 'hab', 'visto', 'pend']) if (p[k] === undefined) p[k] = n[k];
     if (p.h.eq) { for (const a in p.h.eq) p.h.at[a] += p.h.eq[a].r + 1; delete p.h.eq; }
+    if (p.m && p.m.fuego === undefined) p.m.fuego = p.m.oro;
     return p;
   }
 
@@ -18,7 +19,7 @@ const Logica = (D => {
     const g = D.mapas[i].plano.map(f => f.split(''));
     let x, y;
     g.forEach((f, r) => f.forEach((c, k) => { if (c === 'S') { x = k; y = r; f[k] = '.'; } }));
-    p.m = { i, g, x, y, pasos: 0, vida: R.corazones, madera: 0, ganados: 0, oro: 0, dano: 0 };
+    p.m = { i, g, x, y, pasos: 0, vida: R.corazones, madera: 0, ganados: 0, oro: 0, fuego: 0, dano: 0 };
   }
   const celda = (m, x, y) => (m.g[y] || [])[x] || '#';
   const solida = c => '#T~'.includes(c);
@@ -55,7 +56,7 @@ const Logica = (D => {
   }
   // n premios al azar que aun no tenga
   function sortea(p, n) { const q = Object.keys(D.premios).filter(k => !p.premios.includes(k)), r = []; while (r.length < n && q.length) r.push(q.splice(Math.floor(azar() * q.length), 1)[0]); return r; }
-  function cofre(p) { const [k] = sortea(p, 1); if (k) p.premios.push(k); else p.m.madera += 2; return { k }; }
+  function cofre(p) { const [k] = sortea(p, 1); if (k) p.premios.push(k); else p.m.fuego++; return { k }; }
   // Da un paso a una casilla contigua. Devuelve la lista de sucesos.
   function paso(p, x, y) {
     const m = p.m, c = celda(m, x, y), ev = [];
@@ -66,20 +67,23 @@ const Logica = (D => {
       m.g[y][x] = '.'; ev.push({ t: 'puerta' });
     }
     m.x = x; m.y = y; m.pasos++;
-    if (c === 'M') { m.madera += 2; ev.push({ t: 'madera' }); }
-    if (c === 'E') { m.vida = Math.min(R.corazones, m.vida + R.zumo); ev.push({ t: 'zumo' }); }
-    if (c === 'G') { m.oro++; ev.push({ t: 'oro' }); }
+    if (c === 'M') { m.madera++; ev.push({ t: 'madera', x, y }); }
+    const lleno = c === 'E' && m.vida >= R.corazones; // con todos los corazones, el zumo no se gasta
+    if (lleno) ev.push({ t: 'lleno' }); else if (c === 'E') { const n = Math.min(R.zumo, R.corazones - m.vida); m.vida += n; ev.push({ t: 'zumo', n, x, y }); }
+    if (c === 'G') { m.oro++; m.fuego++; ev.push({ t: 'oro', x, y }); }
     if (c === 'C') ev.push({ t: 'cofre', o: cofre(p) });
-    if ('MEGC'.includes(c)) m.g[y][x] = '.';
+    if ('MEGC'.includes(c) && !lleno) m.g[y][x] = '.';
     if (y >= filaTormenta(m)) {
       if (++m.dano >= R.pasosDano) { m.dano = 0; m.vida--; ev.push({ t: 'rayo' }); }
     } else m.dano = 0;
     if (m.vida <= 0) ev.push({ t: 'derrota' });
     return ev;
   }
+  // agua donde un puente sirve para algo: al lado de un balon dorado o de un cofre
+  const util = (m, x, y) => celda(m, x, y) === '~' && [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => 'GC'.includes(celda(m, x + a, y + b)));
   function puente(p, x, y) {
     const m = p.m;
-    if (celda(m, x, y) !== '~' || y >= m.g.length - 1 || m.madera < R.puente || Math.abs(x - m.x) + Math.abs(y - m.y) !== 1) return false;
+    if (!util(m, x, y) || m.madera < R.puente || Math.abs(x - m.x) + Math.abs(y - m.y) !== 1) return false;
     m.madera -= R.puente; m.g[y][x] = 'H'; return true;
   }
 
@@ -120,6 +124,6 @@ const Logica = (D => {
   const poner = (p, k) => { p.look = { ...p.look, [D.premios[k].tipo]: k }; };
   // los puntos de nivel solo se reparten entre mapas
   function mejorar(p, a) { if (!p.m && p.h.puntos > 0 && a in p.h.at) { p.h.puntos--; p.h.at[a]++; return true; } return false; }
-  return { R, nueva, entrar, celda, solida, alDia, sortea, elegir, poner, filaTormenta, pasosParaAvance, camino, paso, puente, duelo, atributos, resultado, cerrar, mejorar, xpNivel, ponAzar: f => azar = f };
+  return { R, nueva, entrar, celda, solida, alDia, sortea, elegir, poner, filaTormenta, pasosParaAvance, camino, paso, puente, util, duelo, atributos, resultado, cerrar, mejorar, xpNivel, ponAzar: f => azar = f };
 })(typeof DATOS !== 'undefined' ? DATOS : require('./datos.js'));
 if (typeof module !== 'undefined') module.exports = Logica;

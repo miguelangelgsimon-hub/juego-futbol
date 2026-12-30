@@ -19,7 +19,7 @@
   // ventana con titulo, contenido y botones [texto, accion, clase]
   function hoja(tit, html, bot, dib) {
     $('hoja').innerHTML = `${dib ? '<canvas id="dib"></canvas>' : ''}<h2>${tit}</h2>${html}${bot.map((b, i) => `<button data-b="${i}" class="${b[2] || ''}">${b[0]}</button>`).join('')}`;
-    $('velo').hidden = false; $('hoja').scrollTop = 0; $('hoja').focus({ preventScroll: true });
+    $('logro').hidden = true; $('velo').hidden = false; $('hoja').scrollTop = 0; $('hoja').focus({ preventScroll: true });
     if (dib) dib(...Dibujo.lienzo($('dib')));
     $('hoja').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; cerrar(); bot[+b.dataset.b][1]?.(); };
   }
@@ -51,13 +51,13 @@
     if (P.m) return hoja('¿Cambiar de mapa?', `<p>Tienes a medias ${D.mapas[P.m.i].nombre}. Si cambias, ese mapa empezará de cero. Conservas tu nivel y tus premios.</p>`, [['Cambiar', () => empezar(i)], ['Volver', null, 'claro']]);
     empezar(i); };
   function empezar(i) { L.entrar(P, i); guardar(); abrir(); hoja(D.mapas[i].nombre, `<p>${D.mapas[i].intro}</p><p>Toca una casilla para caminar.</p>`, [['Empezar']], cara(D.mapas[i].jefe)); }
-  function abrir() { const m = P.m; vista = { id: yo(), px: m.x, py: m.y, mira: 1, cam: null, torm: L.filaTormenta(m), ruta: [], anda: false }; ruta = []; avance = null; duel = null; jug = null; ocupado = false; aviso(''); ver('mapa'); }
+  function abrir() { const m = P.m; vista = { id: yo(), px: m.x, py: m.y, mira: 1, cam: null, torm: L.filaTormenta(m), ruta: [], anda: false }; ruta = []; obra = null; tanda++; $('vuela').hidden = $('logro').hidden = true; avance = null; duel = null; jug = null; ocupado = false; aviso(''); ver('mapa'); }
   const aviso = t => { $('aviso').textContent = t; };
   function vidas(id) { const n = P.m.vida; $(id).innerHTML = Array.from({ length: L.R.corazones }, (_, i) => corazon(i < n)).join(''); $(id).setAttribute('aria-label', `${n} de ${L.R.corazones} corazones`); }
   function barra() {
     const m = P.m; if (!m) return; const n = L.pasosParaAvance(m), f = L.R.llaves - m.ganados;
     vidas('vida');
-    $('madera').textContent = `Madera: ${m.madera}`;
+    const hecho = m.g.some(f => f.includes('H')); $('cPuente').lastChild.textContent = hecho ? 'Puente hecho' : `Puente: ${Math.min(m.madera, L.R.puente)} de ${L.R.puente}`; $('cFuego').lastChild.textContent = `Fuego: ${m.fuego}`;
     $('mision').textContent = `${f > 0 ? `Gana ${f} ${f > 1 ? 'duelos' : 'duelo'} más para abrir el estadio.` : 'El estadio está abierto: busca al jefe.'} ${n ? `La tormenta avanza en ${n} ${n > 1 ? 'pasos' : 'paso'}.` : 'La tormenta ya no avanza.'}`;
   }
 
@@ -67,38 +67,55 @@
     if (avance) { ruta = []; vista.ruta = []; return; } // tocar mientras camina: parar
     const c = L.celda(m, x, y);
     if (c === '~') return rio(x, y);
-    const r = L.camino(m, x, y); if (!r) return aviso(c === 'G' || c === 'C' ? 'No hay camino. Con 3 de madera puedes construir un puente: toca el agua que tengas al lado.' : 'Por ahí no se puede pasar.');
-    aviso(''); ruta = r; vista.ruta = r.slice(); siguiente();
+    const r = L.camino(m, x, y); if (!r) return aviso(c === 'G' || c === 'C' ? m.madera >= L.R.puente ? 'Necesitas un puente: toca el agua que brilla.' : `Necesitas un puente. Te ${L.R.puente - m.madera > 1 ? 'faltan ' + (L.R.puente - m.madera) + ' troncos' : 'falta 1 tronco'}.` : 'Por ahí no se puede pasar.');
+    aviso(''); obra = null; ruta = r; vista.ruta = r.slice(); siguiente();
   }
   function rio(x, y) {
-    const m = P.m, que = D.mapas[m.i].bioma === 'volcan' ? 'la lava' : 'el agua';
-    if (y >= m.g.length - 1) return aviso('Eso es el mar: ahí no se puede construir.');
-    if (Math.abs(x - m.x) + Math.abs(y - m.y) !== 1) return aviso(`Acércate a ${que} para construir un puente.`);
-    if (m.madera < L.R.puente) return aviso(`Un puente cuesta ${L.R.puente} de madera y tienes ${m.madera}.`);
-    hoja('¿Construir un puente?', `<p>Cuesta ${L.R.puente} de madera. Tienes ${m.madera}.</p>`, [['Construir', () => { L.puente(P, x, y); guardar(); barra(); pito(SON.bien); aviso('Puente construido.'); }], ['Ahora no', null, 'claro']]);
+    const m = P.m; if (!L.util(m, x, y)) return aviso('Aquí no hace falta un puente.');
+    const f = L.R.puente - m.madera; if (f > 0) return aviso(`Para el puente te ${f > 1 ? 'faltan ' + f + ' troncos' : 'falta 1 tronco'}.`);
+    if (Math.abs(x - m.x) + Math.abs(y - m.y) !== 1) { // tocar el agua desde lejos: caminar hasta la orilla
+      const r = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]) => L.celda(m, x + a, y + b) === '.' && L.camino(m, x + a, y + b)).filter(q => q && q.length).sort((a, b) => a.length - b.length)[0]; if (!r) return aviso('Por ahí no se puede pasar.');
+      aviso(''); obra = [x, y]; ruta = r; vista.ruta = r.slice(); return siguiente(); }
+    obra = null; hoja('¿Construir el puente?', '<p>Usas tus 3 troncos. Así llegas al otro lado del agua.</p>', [['Construir', () => { L.puente(P, x, y); guardar(); barra(); late('cPuente'); pito(SON.bien); grita('¡Puente hecho!'); aviso('Ya puedes cruzar.'); }], ['Ahora no', null, 'claro']]);
+  }
+  // recoger: el objeto vuela hasta su contador y sale en grande lo que da; la primera vez se explica antes
+  const COGE = { madera: ['M', 'cPuente'], zumo: ['E', 'vida'], oro: ['G', 'cFuego'] }; let obra = null, tanda = 0;
+  function late(id) { const e = $(id); e.classList.remove('late'); void e.offsetWidth; e.classList.add('late'); }
+  function grita(t) { const g = $('logro'); g.textContent = t; g.hidden = false; g.classList.remove('sale'); void g.offsetWidth; g.classList.add('sale'); }
+  function recoge(e) {
+    const [ch, id] = COGE[e.t], m = P.m, n = ++tanda, sigue = f => () => { if (n === tanda && pantalla === 'mapa' && P.m === m) f(); }; ocupado = true; vista.anda = false;
+    const listo = e.t === 'madera' && m.madera === L.R.puente, suelta = sigue(() => { vista.ojo = undefined; ocupado = false; siguiente(); });
+    const vuela = () => { pito(e.t === 'oro' ? SON.cofre : e.t === 'zumo' ? SON.bien : SON.cosa);
+      grita(e.t === 'madera' ? `Tronco ${Math.min(m.madera, 3)} de 3` : e.t === 'zumo' ? `+${e.n} ${e.n > 1 ? 'corazones' : 'corazón'}` : '+1 tiro de fuego');
+      aviso(e.t === 'madera' ? (listo ? '¡Ya puedes hacer el puente! Toca el agua que brilla.' : 'Junta 3 troncos para hacer un puente.') : e.t === 'zumo' ? 'El zumo te devuelve corazones.' : `Úsalo en un partido con el botón «Fuego». Balones dorados: ${m.oro} de 2.`);
+      const v = $('vuela'), a = $('app').getBoundingClientRect(), b = $('tablero').getBoundingClientRect(), d = $(id).getBoundingClientRect(), x = b.left - a.left + geo.ox + (e.x + .5) * geo.z, y = b.top - a.top + geo.oy + (e.y + .3) * geo.z, X = d.left - a.left + (id === 'vida' ? d.width / 2 : 20), Y = d.top - a.top + d.height / 2;
+      const llega = sigue(() => { v.hidden = true; barra(); late(id); if (listo && m.g.some((f, r) => f.some((c, k) => { if (!L.util(m, k, r)) return false; vista.ojo = r; return true; }))) setTimeout(suelta, 1500); else setTimeout(suelta, 350); });
+      Dibujo.objeto(v, ch); v.hidden = false; const p = (x, y, s) => `translate(${x - 48}px,${y - 48}px) scale(${s})`; if (quieto || !v.animate) return setTimeout(llega, 600);
+      v.animate([{ transform: p(x, y, .5) }, { transform: p(x, y - 40, 1.25), offset: .35 }, { transform: p(x, y - 40, 1.25), offset: .55 }, { transform: p(X, Y, .3) }], { duration: 950, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(llega, 950); };
+    if (P.visto[ch]) return vuela(); P.visto[ch] = 1; guardar(); const o = D.objetos[ch]; hoja(o.nombre, `<p>${o.nota}</p>`, [['¡Vale!', vuela]], (c, w) => Dibujo.objeto($('dib'), ch)); pito(SON.cofre);
   }
   function siguiente() {
-    if (!ruta.length) { vista.anda = false; vista.ruta = []; return; }
+    if (ocupado) return;
+    if (!ruta.length) { vista.anda = false; vista.ruta = []; if (obra) { const o = obra; obra = null; rio(...o); } return; }
     const m = P.m, [x, y] = ruta.shift(), ax = m.x, ay = m.y, ev = L.paso(P, x, y);
     if (x !== ax) vista.mira = x > ax ? 1 : -1;
     guardar();
     if (m.x === ax && m.y === ay) { vista.anda = false; vista.ruta = []; ruta = []; return sucesos(ev); }
-    vista.anda = true; vista.ruta = ruta.slice(); barra(); avance = { ax, ay, x, y, k: 0, ev };
+    vista.anda = true; vista.ruta = ruta.slice(); if (!ev.some(e => COGE[e.t])) barra(); avance = { ax, ay, x, y, k: 0, ev };
   }
   function sucesos(ev) {
     for (const e of ev) {
       if (e.t === 'duelo') return retar(e);
       if (e.t === 'cerrada') aviso(`El estadio está cerrado. Te ${e.faltan > 1 ? 'faltan ' + e.faltan + ' duelos' : 'falta 1 duelo'}.`);
       if (e.t === 'puerta') { aviso('¡Se abre el estadio!'); pito(SON.gol); }
-      if (e.t === 'madera') { aviso('Has recogido 2 de madera.'); pito(SON.cosa); }
-      if (e.t === 'zumo') { aviso('Zumo: recuperas hasta 2 corazones.'); pito(SON.bien); }
-      if (e.t === 'oro') { aviso(`Balón dorado: ${P.m.oro} de 2.`); pito(SON.cofre); }
+      if (e.t === 'lleno') { grita('Corazones al máximo'); aviso('El zumo se queda aquí: vuelve cuando te falten corazones.'); }
       if (e.t === 'rayo') { aviso('¡La tormenta te quita un corazón! Sube.'); pito(SON.rayo, .12, 'sawtooth'); }
       if (e.t === 'cofre') { ruta = []; vista.ruta = []; pito(SON.cofre); barra();
-        const luego = ev.some(z => z.t === 'derrota') ? derrota : null; if (!e.o.k) { hoja('Cofre', '<p>Ya tienes todos los premios: te llevas 2 de madera.</p>', [['Seguir', luego]]); return; }
-        const q = D.premios[e.o.k]; hoja(q.nombre, `<p>Premio de cofre: ${D.huecos[q.tipo].toLowerCase()}.</p>`, [['Ponérmelo', () => { ponerse(e.o.k); vista.id = yo(); luego?.(); }], ['Guardarlo', luego, 'claro']], muestra(e.o.k)); return; }
+        const luego = ev.some(z => z.t === 'derrota') ? derrota : null; if (!e.o.k) { hoja('Cofre', '<p>Ya tienes todos los premios: te llevas un tiro de fuego.</p>', [['Seguir', luego]]); return; }
+        const q = D.premios[e.o.k]; hoja(q.nombre, `<p>Los cofres dan premios para tu personaje: ${{ baile: 'este es un baile', espalda: 'este va en la espalda', cabeza: 'este va en la cabeza', botas: 'estas son unas botas', estela: 'este es el rastro que deja tu balón' }[q.tipo]}.</p>`, [['Ponérmelo', () => { ponerse(e.o.k); vista.id = yo(); luego?.(); }], ['Guardarlo', luego, 'claro']], muestra(e.o.k)); return; }
       if (e.t === 'derrota') return derrota();
     }
+    const c = ev.find(e => COGE[e.t]); if (c) return recoge(c);
     barra();
   }
   function ponerse(k) { L.poner(P, k); Escena.look = P.look; guardar(); pito(SON.bien); }
@@ -176,10 +193,14 @@
     const d = duel, def = D.jugadas[d.js[d.n]]; jug = Jugada.crear(def, L.atributos(P), d.f, d.r.id, d.r.reloj); jug.def = def; Escena.monta(jug, yo()); vidas('vidaD'); $('cuenta').innerHTML = `Jugada ${d.n + 1} de ${d.js.length}<br>Intento ${d.it + 1} de ${L.R.intentos}`;
     $('bSigue').hidden = $('grito').hidden = $('bSaltar').hidden = true; $('reloj').hidden = !(d.r.reloj && def.tipo === 'ataque'); $('fase').textContent = def.nombre; dicta();
   }
-  function dicta() { const j = jug; $('pista').textContent = tut ? j.def.texto : j.tipo === 'parada' && j.aro ? 'Eres el portero. Cuando chute, toca el círculo.' : j.tipo === 'parada' ? 'Eres el portero. Cuando chute, toca el punto de la portería adonde creas que irá.' : j.cab ? '¡Remate de cabeza! Traza hacia la portería.' : !j.toques && j.def.consejo ? j.def.consejo : Math.hypot(j.b.x, j.b.z) > 18 ? 'Desde tan lejos, el portero tiene tiempo de llegar. Acércate con un pase o un regate.' : j.toques ? 'Desde aquí ya puedes tirar.' : j.libre ? 'Traza un pase, un regate o un tiro.' : 'Traza un pase, un regate o un tiro. Cuidado con el fuera de juego: no pases a quien esté por detrás del último defensa.'; }
+  function dicta() { const j = jug; $('pista').textContent = tut ? j.def.texto : j.fuego ? 'Tiro de fuego listo: traza hacia la portería. El portero no llega.' : j.tipo === 'parada' && j.aro ? 'Eres el portero. Cuando chute, toca el círculo.' : j.tipo === 'parada' ? 'Eres el portero. Cuando chute, toca el punto de la portería adonde creas que irá.' : j.cab ? '¡Remate de cabeza! Traza hacia la portería.' : !j.toques && j.def.consejo ? j.def.consejo : Math.hypot(j.b.x, j.b.z) > 18 ? 'Desde tan lejos, el portero tiene tiempo de llegar. Acércate con un pase o un regate.' : j.toques ? 'Desde aquí ya puedes tirar.' : j.libre ? 'Traza un pase, un regate o un tiro.' : 'Traza un pase, un regate o un tiro. Cuidado con el fuera de juego: no pases a quien esté por detrás del último defensa.'; }
+  // tiro de fuego: se enciende con el boton y solo se gasta si acaba en gol
+  const puedeFuego = () => duel && !duel.jefe && P.m.fuego > 0 && puedeCam();
+  $('bFuego').onclick = () => { if (!puedeFuego() || jug.fase !== 'piensa') return; jug.fuego = !jug.fuego; pito(jug.fuego ? SON.cofre : SON.cosa); dicta(); };
   function acabada() {
+    const ardio = jug.fin === 'gol' && jug.tr && jug.tr.fuego; if (ardio) P.m.fuego--;
     const d = duel, bien = Jugada.exito(jug), r = L.resultado(P, d, bien); P.aprendido = true; guardar(); vidas('vidaD');
-    pito(bien ? SON.gol : SON.mal); const g = $('grito'); g.hidden = false; g.textContent = GRITO[jug.fin] || 'Fallo'; g.className = jug.tipo; const q = L.R.intentos - d.it;
+    pito(bien ? SON.gol : SON.mal); const g = $('grito'); g.hidden = false; g.textContent = ardio ? '¡Golazo!' : GRITO[jug.fin] || 'Fallo'; g.className = jug.tipo; const q = L.R.intentos - d.it;
     $('fase').textContent = bien ? 'Jugada conseguida' : r === 'repite' ? (q > 1 ? `Te quedan ${q} intentos` : 'Te queda 1 intento') : 'Pierdes un corazón'; $('pista').textContent = bien ? (r === 'gana' ? 'Has ganado el duelo.' : 'Vamos a por la siguiente jugada.') : FALLO[jug.fin];
     festejo = r === 'gana' ? (jug.tipo === 'parada' ? 1300 : 900) : 0; const b = $('bSigue'); b.hidden = false; b.textContent = bien || r === 'derrota' ? 'Seguir' : 'Repetir la jugada';
     b.onclick = () => { b.hidden = true; festejo = 0; if (r === 'gana') return final(d); if (r === 'derrota') { duel = jug = null; ver('mapa'); return derrota(); } prepara(); };
@@ -220,7 +241,7 @@
       return `<div class="at"><span>${D.atributos[a]}</span><span class="barra"><i style="width:${Math.min(100, n / max * 100)}%"></i></span>${da ? `<button class="mini" data-a="${a}" aria-label="Mejorar ${D.atributos[a]}" style="background:#ffd43b">${n} +1</button>` : `<b>${n}</b>`}</div>`; }).join('') + (P.hab.length ? `<ul>${P.hab.map(k => `<li>${D.habilidades[k].nombre}: ${D.habilidades[k].nota}</li>`).join('')}</ul>` : '<p>Habilidades: las eliges al superar los mapas 2, 4 y 6.</p>'), [['Cerrar', null, 'claro']], cara(yo()));
     const antes = $('hoja').onclick; $('hoja').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return antes(e); if (L.mejorar(P, b.dataset.a)) { pito(SON.bien); guardar(); equipo(); } };
   }
-  const ayuda = () => hoja('Cómo se juega', `<ul><li>Toca una casilla para caminar. La tormenta sube con tus pasos.</li><li>Gana 3 duelos para abrir el estadio y vence al jefe.</li><li>Con 3 de madera construyes un puente. El zumo recupera corazones y los 2 balones dorados dan una estrella.</li><li>Los cofres dan bailes, ropa y estelas. Póntelos en «Personaje».</li></ul><p>En las jugadas:</p><ul><li>Trazo rápido: fuerte. Trazo lento: flojo, y los pases van por alto.</li><li>Trazo en curva: balón con efecto.</li><li>Trazo corto sin compañeros cerca: regate. Solo uno cada vez que recibes.</li><li>Pase lento al área: centro para rematar de cabeza.</li><li>Fuera de juego: no puedes pasar a quien esté por detrás del último defensa. En los primeros duelos no se pita.</li><li>Para mover la cámara, arrastra con dos dedos; sepáralos para acercarte. También puedes tocar «Cámara» y usar uno.</li></ul><p>Tiro da fuerza y alcance; Pase, mejor control; Regate, más espacio; Defensa, un portero con más alcance.</p>`, [['Entendido']]);
+  const ayuda = () => hoja('Cómo se juega', `<ul><li>Toca una casilla para caminar. La tormenta sube con tus pasos.</li><li>Gana 3 duelos para abrir el estadio y vence al jefe.</li><li>Troncos: con 3 haces un puente.</li><li>Zumo: devuelve 2 corazones.</li><li>Balón dorado: da un tiro de fuego que el portero no para. Enciéndelo con «Fuego» en un partido; contra el jefe no vale. Con los 2 ganas una estrella.</li><li>Los cofres dan bailes, ropa y estelas. Póntelos en «Personaje».</li></ul><p>En las jugadas:</p><ul><li>Trazo rápido: fuerte. Trazo lento: flojo, y los pases van por alto.</li><li>Trazo en curva: balón con efecto.</li><li>Trazo corto sin compañeros cerca: regate. Solo uno cada vez que recibes.</li><li>Pase lento al área: centro para rematar de cabeza.</li><li>Fuera de juego: no puedes pasar a quien esté por detrás del último defensa. En los primeros duelos no se pita.</li><li>Para mover la cámara, arrastra con dos dedos; sepáralos para acercarte. También puedes tocar «Cámara» y usar uno.</li></ul><p>Tiro da fuerza y alcance; Pase, mejor control; Regate, más espacio; Defensa, un portero con más alcance.</p>`, [['Entendido']]);
   $('bEquipo').onclick = $('bHeroe').onclick = () => { if (!avance) equipo(); };
   $('bAyuda').onclick = ayuda;
   $('bSalir').onclick = () => { if (!avance) ver('inicio'); };
@@ -234,7 +255,7 @@
     if (pantalla === 'vestuario') Escena.vitrina(prueba, lk, $('vitrina'), dt / 1000, t / 1000);
     if (pantalla === 'mapa' && P.m && vista) {
       if (avance) { const a = avance; a.k = Math.min(1, a.k + dt / 150); vista.px = a.ax + (a.x - a.ax) * a.k; vista.py = a.ay + (a.y - a.ay) * a.k;
-        if (a.k >= 1) { avance = null; sucesos(a.ev); if ($('velo').hidden) siguiente(); else { ruta = []; vista.ruta = []; vista.anda = false; } } }
+        if (a.k >= 1) { avance = null; sucesos(a.ev); if ($('velo').hidden) siguiente(); else if (!ocupado) { ruta = []; vista.ruta = []; vista.anda = false; } } }
       vista.torm += (L.filaTormenta(P.m) - vista.torm) * .08;
       geo = Dibujo.mapa($('tablero'), P.m, vista, tt);
     }
@@ -244,7 +265,7 @@
         if ((jug.nev || 0) !== nev) { const k = jug.ev[jug.ev.length - 1].k; if (['recibe', 'salta'].includes(k)) { pito(SON.bien); if (!tut) dicta(); } if (['palo', 'despeje', 'bloqueo'].includes(k)) pito(SON.mal); }
         if (tut) { if (!tut.ok) miraTut(); } else if (jug.fase === 'fin') { dedo = null; acabada(); } }
       if (!$('reloj').hidden) $('reloj').firstElementChild.style.width = Math.max(0, jug.queda / jug.reloj * 100) + '%';
-      $('mandos').hidden = !puedeCam(); $('bCentra').hidden = !Escena.movida();
+      $('mandos').hidden = !puedeCam(); const fu = puedeFuego(); $('bFuego').hidden = !fu; if (fu) { $('bFuego').lastChild.textContent = jug.fuego ? 'Encendido' : `Fuego: ${P.m.fuego}`; $('bFuego').setAttribute('aria-pressed', !!jug.fuego); } $('bCentra').hidden = !Escena.movida();
       if (festejo && (festejo -= dt) <= 0) { festejo = 0; Escena.enfoca(jug); const g = $('grito'); g.className = 'arriba'; g.textContent = '¡Superado!'; musica(P.look.baile || yo()); }
       Escena.pinta(jug, dt / 1000, t / 1000, dedo && jug.tipo === 'ataque' ? dedo.p : null, tut ? !tut.ok && jug.def.guia : duel && !duel.it && jug.def.guia);
     }
@@ -252,6 +273,7 @@
   }
   // fuera de Claude, la primera vez en Safari explica como instalarlo
   if (navigator.standalone === false && !/claude|localhost/.test(location.hostname)) { let visto = 1; try { visto = localStorage.getItem('juego-marcos-instalar'); localStorage.setItem('juego-marcos-instalar', '1'); } catch {} if (!visto) setTimeout(() => { if (pantalla === 'inicio' && $('velo').hidden) hoja('Instálalo en el iPhone', '<ol><li>Toca el botón Compartir de Safari (un cuadrado con una flecha hacia arriba).</li><li>Elige «Añadir a pantalla de inicio».</li><li>Ábrelo desde el icono nuevo y crea ahí el perfil.</li></ol><p>Después funciona a pantalla completa y sin conexión.</p>', [['Entendido']]); }, 600); }
+  Dibujo.objeto($('cPuente').firstChild, 'M'); Dibujo.objeto($('cFuego').firstChild, 'G'); Dibujo.objeto($('bFuego').firstChild, 'G');
   Escena.look = P.look; ver('inicio'); requestAnimationFrame(cuadro);
   guardar(); if (guardaMal) hoja('No se puede guardar', '<p>Este navegador no deja guardar la partida. Puedes jugar, pero al cerrar perderás el progreso.</p>', [['Entendido']]);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {} }

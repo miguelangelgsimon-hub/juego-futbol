@@ -10,6 +10,9 @@ Juego de rol y fútbol, como web instalable (PWA). Prototipo del 2026-12-30: un 
 - `sw.js`: permite jugar sin conexión. Hay que subir `VERSION` cada vez que se cambie algo.
 - `modelos_origen/`: modelos originales. No hacen falta para jugar.
 
+## Objetos del mapa
+3 troncos hacen el puente. El zumo devuelve 2 corazones. Cada balón dorado da un tiro de fuego que el portero no para (no vale contra el jefe); con los 2 se gana una estrella. Los cofres dan premios.
+
 ## Premios
 Cada cofre da un premio que se ve (baile, espalda, cabeza, botas o estela). Al superar un mapa se elige 1 de 3, o 2 con tres estrellas. Al superar por primera vez los mapas 2, 4 y 6 se elige además 1 de 2 habilidades. Los puntos de nivel se reparten entre mapas.
 
@@ -22,7 +25,7 @@ Con GitHub Pages: en el repositorio, Settings > Pages > «Deploy from a branch»
 
 ## Pruebas (Node y Playwright)
 - `node pruebas/reglas.js [jugadas]`: rivales accesibles, todas las jugadas con solución y acierto simulado según el pulso. En las paradas ese acierto no sirve para comparar dificultad entre ellas.
-- `node pruebas/premios.js`: cofres, elección de premios, habilidades en los mapas 2, 4 y 6 (con mapas simulados) y partidas antiguas.
+- `node pruebas/premios.js`: objetos, cofres, elección de premios, habilidades en los mapas 2, 4 y 6 (con mapas simulados) y partidas antiguas.
 - `node pruebas/pantallas.js [carpeta de capturas] [partes]`: gana los 6 duelos con trazos en un iPhone simulado, y prueba cámara, baile enfocado, perfiles, personaje, tutorial, potencia del tiro, encuadre, puente, abandono, fallos, derrota, reloj y uso sin conexión.
 
 ## Terceros

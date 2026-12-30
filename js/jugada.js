@@ -32,11 +32,13 @@ const Jugada = (() => {
     m = lim(m, -.25 * L, .25 * L); if (Math.abs(m) < .03 * L) m = 0;
     if (corto) { const k = max / L; E = { x: S.x + (E.x - S.x) * k, y: 0, z: S.z + (E.z - S.z) * k }; m *= k; L = max; tiro = false; }
     const sin = tiro && Math.abs(S.x) > G.medio && S.z < (Math.abs(S.x) - G.medio) * .45; if (sin) E.x = Math.sign(S.x) * (G.medio + .9); // sin angulo: se va a la red lateral
+    const fuego = !!(tiro && e.fuego && !sin); // tiro de fuego: nadie lo para y corrige un poco la punteria
+    if (fuego) { if (Math.abs(E.x) < G.medio + 1.2) E.x = lim(E.x, -G.medio + .5, G.medio - .5); E.y = lim(E.y || .3, .2, G.alto - .5); f = 1; m *= .6; L = dist(S, E); }
     if (tiro) f = .4 + .6 * f;
     const v = (tiro && tiene(e, 'supertiro') ? 1.15 : 1) * (e.cab ? 12 + 4 * f + .25 * e.at.tiro : tiro ? 13.5 + 10 * f + .4 * e.at.tiro : 7.5 + 10.5 * f + .2 * e.at.pase);
     const T = L * (1 + .8 * (m / L) ** 2) / v, centro = !tiro && f < .5 && L > 7 && E.z < 12 && Math.abs(E.x) < 8; if (centro) E.y = 1.8;
     const ln = linea(e);
-    e.tr = { S, C: { x: (S.x + E.x) / 2 + nx * 2 * m, z: (S.z + E.z) / 2 + nz * 2 * m }, E, L, T, tiro, corto, centro, f, h: g * T * T / 8 * (tiro ? .85 : 1.5 * lim((.62 - f) / .3, 0, 1)), pasa: e.con, para: -1, fj: [], paso: false, sin };
+    e.tr = { S, C: { x: (S.x + E.x) / 2 + nx * 2 * m, z: (S.z + E.z) / 2 + nz * 2 * m }, E, L, T, tiro, corto, centro, f, h: g * T * T / 8 * (tiro ? .85 : 1.5 * lim((.62 - f) / .3, 0, 1)), pasa: e.con, para: -1, fj: [], paso: false, sin, fuego };
     let mejor = 1e9; e.yo.forEach((j, i) => { if (i === e.con) return; if (!e.quieto && !e.libre && j.z < ln - .2 && j.z < S.z) e.tr.fj.push(i); const d = dist(j, E); if (!tiro && d < mejor) { mejor = d; e.tr.para = i; } });
     suceso(e, e.cab ? 'cabezazo' : tiro ? 'tiro' : 'pase', e.con); e.cab = 0; e.fase = 'vuela'; e.t = -PREP; e.toques++; return true;
   }
@@ -73,16 +75,16 @@ const Jugada = (() => {
     const r = e.tr, ant = { ...b }, s = e.t / r.T; Object.assign(b, punto(r, s)); const vx = (b.x - ant.x) / dt, vz = (b.z - ant.z) / dt, vy = (b.y - ant.y) / dt;
     if (r.para >= 0) mover(e.yo[r.para], r.E.x, r.E.z, 6 * dt); companeros(e, dt, r.para);
     const ocup = [], vd = 4.6 + .25 * e.fuerza + CLASE[e.clase].v;
-    if (e.t > .2 && !e.quieto) e.el.forEach((d, i) => { if (d.no > 0) return; for (let q = Math.max(s, 0); q <= 1.0001; q += .07) { const p = punto(r, q); if (p.y < 2.2 && dist(p, d) - rr <= vd * (q - s) * r.T) { mover(d, p.x, p.z, vd * dt); ocup.push(i); return; } } });
+    if (e.t > .2 && !e.quieto && !r.fuego) e.el.forEach((d, i) => { if (d.no > 0) return; for (let q = Math.max(s, 0); q <= 1.0001; q += .07) { const p = punto(r, q); if (p.y < 2.2 && dist(p, d) - rr <= vd * (q - s) * r.T) { mover(d, p.x, p.z, vd * dt); ocup.push(i); return; } } });
     if (e.t > .1) defensas(e, dt, r.tiro ? null : r.E, ocup);
-    for (let i = 0; i < e.el.length; i++) { const d = e.el[i]; if (d.no > 0 || e.t < .05 || b.y > 2.2 || dist(b, d) > rr) continue;
+    for (let i = 0; i < e.el.length; i++) { const d = e.el[i]; if (r.fuego || d.no > 0 || e.t < .05 || b.y > 2.2 || dist(b, d) > rr) continue;
       if (!r.tiro) return acaba(e, 'corte', i); // un tiro que da en un defensa sale rebotado
       const l = dist(b, d) || 1, nx = (b.x - d.x) / l, nz = Math.max(.35, (b.z - d.z) / l); d.no = .6; suceso(e, 'bloqueo', i); return suelta(e, nx * 6 + vx * .15, 2.5, nz * 6); }
     if (r.tiro) {
-      const ob = vz < 0 ? b.x + vx * (b.z - P.z) / -vz : P.x, vp = 4 + .35 * e.fuerza;
+      const ob = vz < 0 ? b.x + vx * (b.z - P.z) / -vz : P.x, vp = r.fuego ? 1.2 : 4 + .35 * e.fuerza;
       if (e.t > .15) { const f = lim(ob, -3.6, 3.6); P.x += lim(f - P.x, -vp * dt, vp * dt); P.y += lim(lim(r.E.y, .4, 2.2) - P.y, -2.8 * dt, 2.8 * dt); if (!P.va && Math.abs(f - P.x) > .35) P.va = Math.sign(f - P.x); }
-      if (s < 1 && b.y < 2.4 && Math.hypot(b.x - P.x, b.z - P.z) < .8) return acaba(e, 'portero');
-      if (!r.paso && b.z <= P.z) { r.paso = true; const q = Math.hypot((b.x - P.x) / 1.2, (b.y - P.y) / 1.1); if (q < .8) return acaba(e, 'portero'); if (q < 1) { suceso(e, 'despeje'); return suelta(e, (Math.sign(b.x - P.x) || 1) * 5, 2.5, 5.5); } }
+      if (!r.fuego && s < 1 && b.y < 2.4 && Math.hypot(b.x - P.x, b.z - P.z) < .8) return acaba(e, 'portero');
+      if (!r.fuego && !r.paso && b.z <= P.z) { r.paso = true; const q = Math.hypot((b.x - P.x) / 1.2, (b.y - P.y) / 1.1); if (q < .8) return acaba(e, 'portero'); if (q < 1) { suceso(e, 'despeje'); return suelta(e, (Math.sign(b.x - P.x) || 1) * 5, 2.5, 5.5); } }
       if (s >= 1) { const ax = Math.abs(b.x); if (ax < G.medio - .1 && b.y < G.alto - .08) { e.v = { x: vx, y: vy, z: vz }; return acaba(e, 'gol'); }
         if (ax < G.medio + .16 && b.y < G.alto + .16) { suceso(e, 'palo'); r.palo = true; return suelta(e, ax < G.medio - .1 ? vx * .3 : -vx * .5 - Math.sign(b.x) * 2, 1.5, -vz * .45); }
         e.v = { x: vx, y: vy, z: vz }; return acaba(e, r.sin ? 'angulo' : 'fuera'); } return; }

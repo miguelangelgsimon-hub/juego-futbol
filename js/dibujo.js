@@ -83,20 +83,26 @@ const Dibujo = (() => {
     for (let i = 1; i < 6; i++) { c.moveTo(x, y + h * i / 6); c.lineTo(x + w, y + h * i / 6); } c.stroke();
     c.lineWidth = Math.max(3, w * .07); c.lineCap = 'round'; c.strokeStyle = abierta ? '#ffd43b' : '#fff'; c.beginPath(); c.moveTo(x, y + h); c.lineTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.stroke();
   }
+  // objetos que se recogen: C cofre, G balon dorado, E zumo, M tronco
+  function cosa(c, ch, x, y, z, s, t) {
+    if (ch === 'C') { caja(c, x + z * .14, y + z * .38, z * .72, z * .46, 4, '#8a4a1c'); caja(c, x + z * .14, y + z * .22, z * .72, z * .28, 7, '#c4722b'); c.fillStyle = '#ffd43b'; c.fillRect(x + z * .14, y + z * .46, z * .72, z * .07); caja(c, x + z * .42, y + z * .4, z * .16, z * .2, 3, '#ffd43b'); }
+    if (ch === 'G') { el(c, x + z * .5, y + z * .84, z * .24, z * .07, 'rgba(36,16,79,.25)'); balon(c, x + z * .5, y + z * .48 + s, z * .29, t / 1200, 1); }
+    if (ch === 'E') { caja(c, x + z * .32, y + z * .3 + s, z * .36, z * .52, 5, '#d43a4f'); caja(c, x + z * .32, y + z * .46 + s, z * .36, z * .18, 0, '#fff'); caja(c, x + z * .4, y + z * .16 + s, z * .2, z * .16, 3, '#5b3aa6'); }
+    if (ch === 'M') for (const [a, b] of [[.12, .56], [.34, .56], [.23, .34]]) { caja(c, x + z * a, y + z * b, z * .52, z * .22, z * .1, '#a4622d'); el(c, x + z * (a + .5), y + z * (b + .11), z * .08, z * .11, '#efc48b'); }
+  }
+  function objeto(cv, ch) { const c = cv.getContext('2d'), n = cv.width; c.clearRect(0, 0, n, n); cosa(c, ch, 0, 0, n, 0, 0); }
   function casilla(c, ch, x, y, z, B, k, r, t, m, bioma) {
     c.fillStyle = (k + r) % 2 ? B.a : B.b; c.fillRect(x, y, z + 1, z + 1);
     if (r < 3 && ch !== '#' && ch !== 'T') { c.fillStyle = k % 2 ? '#45b35a' : '#3aa650'; c.fillRect(x, y, z + 1, z + 1); }
     else if (ch === '.' && azar(k, r) > .72) { c.fillStyle = 'rgba(36,16,79,.09)'; c.beginPath(); c.ellipse(x + z * (.3 + azar(r, k) * .4), y + z * .6, z * .1, z * .05, 0, 0, 7); c.fill(); }
     if (ch === '~' || ch === 'H') { c.fillStyle = B.agua; c.fillRect(x, y, z + 1, z + 1); c.strokeStyle = B.agua2; c.lineWidth = z * .06; c.lineCap = 'round'; const d = Math.sin(t / 700 + k + r) * z * .06;
       c.beginPath(); c.moveTo(x + z * .2 + d, y + z * .35); c.quadraticCurveTo(x + z * .35 + d, y + z * .25, x + z * .5 + d, y + z * .35); c.moveTo(x + z * .5 - d, y + z * .7); c.quadraticCurveTo(x + z * .65 - d, y + z * .6, x + z * .8 - d, y + z * .7); c.stroke(); }
+    if (ch === '~' && m.madera >= Logica.R.puente && Logica.util(m, k, r)) { const a = .5 + .5 * Math.sin(t / 220); c.fillStyle = `rgba(255,212,59,${.3 + .4 * a})`; c.fillRect(x, y, z, z); c.strokeStyle = '#fff'; c.lineWidth = z * .07; c.strokeRect(x + z * .08, y + z * .08, z * .84, z * .84); }
     if (ch === 'H') for (let i = 0; i < 4; i++) caja(c, x + z * .06, y + z * (.05 + i * .24), z * .88, z * .18, 2, i % 2 ? '#b9773b' : '#cf8d4c');
     if (ch === '#') { caja(c, x + 1, y + z * .12, z - 2, z * .86, z * .2, B.roca); caja(c, x + 1, y + z * .02, z - 2, z * .68, z * .2, B.roca2); }
     if (ch === 'T') arbol(c, x, y, z, B, bioma === 'playa');
     const s = Math.sin(t / 400 + k) * z * .03;
-    if (ch === 'C') { caja(c, x + z * .14, y + z * .38, z * .72, z * .46, 4, '#8a4a1c'); caja(c, x + z * .14, y + z * .22, z * .72, z * .28, 7, '#c4722b'); c.fillStyle = '#ffd43b'; c.fillRect(x + z * .14, y + z * .46, z * .72, z * .07); caja(c, x + z * .42, y + z * .4, z * .16, z * .2, 3, '#ffd43b'); }
-    if (ch === 'G') { el(c, x + z * .5, y + z * .84, z * .24, z * .07, 'rgba(36,16,79,.25)'); balon(c, x + z * .5, y + z * .48 + s, z * .29, t / 1200, 1); }
-    if (ch === 'E') { caja(c, x + z * .32, y + z * .3 + s, z * .36, z * .52, 5, '#d43a4f'); caja(c, x + z * .32, y + z * .46 + s, z * .36, z * .18, 0, '#fff'); caja(c, x + z * .4, y + z * .16 + s, z * .2, z * .16, 3, '#5b3aa6'); }
-    if (ch === 'M') for (const [a, b] of [[.12, .56], [.34, .56], [.23, .34]]) { caja(c, x + z * a, y + z * b, z * .52, z * .22, z * .1, '#a4622d'); el(c, x + z * (a + .5), y + z * (b + .11), z * .08, z * .11, '#efc48b'); }
+    cosa(c, ch, x, y, z, s, t);
     if (ch === '=') { porteria(c, x + z * .08, y + z * .12, z * .84, z * .8, m.ganados >= Logica.R.llaves); if (m.ganados < Logica.R.llaves) { caja(c, x + z * .3, y + z * .45, z * .4, z * .34, 4, '#d9308f'); c.strokeStyle = '#d9308f'; c.lineWidth = z * .07; c.beginPath(); c.arc(x + z * .5, y + z * .45, z * .12, Math.PI, 0); c.stroke(); } }
   }
   const lienzo = cv => { const d = Math.min(3, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return [c, w, h]; };
@@ -104,7 +110,7 @@ const Dibujo = (() => {
   // vista: {px,py,cam,torm,ruta}; devuelve la geometria para traducir toques
   function mapa(cv, m, v, t) {
     const [c, w, h] = lienzo(cv), M = DATOS.mapas[m.i], B = BIOMA[M.bioma], z = Math.min(w / 9, 62), ox = (w - z * 9) / 2, alto = z * 20;
-    const obj = alto <= h ? (alto - h) / 2 : Math.max(0, Math.min(alto - h, (v.py + .5) * z - h * .56));
+    const obj = alto <= h ? (alto - h) / 2 : Math.max(0, Math.min(alto - h, ((v.ojo ?? v.py) + .5) * z - h * .56));
     v.cam = v.cam === null ? obj : v.cam + (obj - v.cam) * .14; const oy = -v.cam;
     c.fillStyle = M.bioma === 'playa' ? B.agua : B.roca; c.fillRect(0, 0, w, h);
     m.g.forEach((f, r) => { const y = oy + r * z; if (y > -z && y < h) f.forEach((ch, k) => casilla(c, ch, ox + k * z, y, z, B, k, r, t, m, M.bioma)); });
@@ -127,5 +133,5 @@ const Dibujo = (() => {
     const s = Math.min(h * .44, w * .46); persona(c, w * .36, h * .95, Math.min(h * .33, w * .5), id); balon(c, w * .36 + s * .5, h * .93 - s * .1 - Math.abs(Math.sin(t / 400)) * 8, s * .12, t / 500);
   }
   function icono(cv) { const c = cv.getContext('2d'), n = cv.width; const g = c.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#5a1fb0'); g.addColorStop(1, '#ff6fae'); c.fillStyle = g; c.fillRect(0, 0, n, n); el(c, n * .5, n * 1.02, n * .75, n * .28, '#45b35a'); figura(c, n * .42, n * .9, n * .72, HEROE, { pose: 'corre' }); balon(c, n * .77, n * .8, n * .12, .3); }
-  return { mapa, persona, portada, icono, figura, balon, HEROE, ASPECTO, lienzo };
+  return { mapa, objeto, persona, portada, icono, figura, balon, HEROE, ASPECTO, lienzo };
 })();

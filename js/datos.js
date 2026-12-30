@@ -2,6 +2,12 @@
 // # roca  T arbol  ~ agua  . suelo  S salida  = puerta del estadio  B jefe
 // 1 robot  2 ninja  3 gigante  C cofre  G balon dorado  E zumo  M madera
 const DATOS = {
+  // para que sirve cada objeto del mapa; sale la primera vez que se recoge
+  objetos: {
+    M: { nombre: 'Un tronco', nota: 'Junta 3 troncos y podrás construir un puente hasta el balón dorado.' },
+    E: { nombre: 'Un zumo', nota: 'Te devuelve 2 corazones. Si los tienes todos, se queda en el mapa para después.' },
+    G: { nombre: 'Un balón dorado', nota: 'Te da un tiro de fuego: en un partido, toca «Fuego» y tira a puerta. El portero no llega. Contra el jefe no vale. Con los 2 balones ganas además una estrella.' }
+  },
   previstos: 8, // mapas que tendra el juego; los que aun no estan en la lista salen como «Proximamente»
   mapas: [
     { nombre: 'Playa Penalti', bioma: 'playa', tormenta: 8, jefe: 'nubarron',
@@ -19,7 +25,7 @@ const DATOS = {
         '#..1....#',
         '#.T..C.T#',
         '#...T...#',
-        'T.M...2.T',
+        'T.....2.T',
         '#.~~~...#',
         '#.~G~.T.#',
         '#.~~~...#',
