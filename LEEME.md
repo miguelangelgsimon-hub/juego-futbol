@@ -10,6 +10,12 @@ Juego de rol y fútbol, como web instalable (PWA). Prototipo del 2026-12-30: un 
 - `sw.js`: permite jugar sin conexión. Hay que subir `VERSION` cada vez que se cambie algo.
 - `modelos_origen/`: modelos originales. No hacen falta para jugar.
 
+## Dificultad de los jefes
+`jefePorMapa` en `js/datos.js`: fuerza y segundos por toque de los mapas 1 a 8. `pruebas/reglas.js` falla si un jefe no es más difícil que el anterior.
+
+## Instalar
+Android: botón «Instalar» o menú de Chrome. iPhone: Safari, Compartir, «Añadir a pantalla de inicio».
+
 ## Objetos del mapa
 3 troncos hacen el puente. El zumo devuelve 2 corazones. Cada balón dorado da un tiro de fuego que el portero no para (no vale contra el jefe); con los 2 se gana una estrella. Los cofres dan premios.
 

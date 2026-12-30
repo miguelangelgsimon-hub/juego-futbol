@@ -90,7 +90,8 @@ const Logica = (D => {
   // un duelo son varias jugadas seguidas; hay 3 intentos por jugada; al gastarlos se pierde un corazon
   function duelo(p, c, x, y) {
     const M = D.mapas[p.m.i], jefe = c === 'B';
-    return { c, x, y, jefe, r: jefe ? D.jefes[M.jefe] : D.rivales[c], f: M.duelos[`${x},${y}`].f, it: 0, js: M.duelos[`${x},${y}`].js, n: 0 };
+    const q = jefe && D.jefePorMapa[Math.min(p.m.i, D.jefePorMapa.length - 1)], r = jefe ? { ...D.jefes[M.jefe], reloj: q.reloj, nota: `${D.jefes[M.jefe].nota} Aquí tienes ${q.reloj} segundos para cada toque.` } : D.rivales[c];
+    return { c, x, y, jefe, r, f: jefe ? q.f : M.duelos[`${x},${y}`].f, it: 0, js: M.duelos[`${x},${y}`].js, n: 0 };
   }
   const atributos = p => ({ ...p.h.at, hab: p.hab.slice() });
   function resultado(p, d, bien) { if (bien) { d.n++; d.it = 0; return d.n >= d.js.length ? 'gana' : 'otra'; } if (++d.it < R.intentos) return 'repite'; d.it = 0; p.m.vida--; return p.m.vida <= 0 ? 'derrota' : 'corazon'; }

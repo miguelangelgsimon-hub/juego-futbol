@@ -1,10 +1,10 @@
-// node pruebas/pantallas.js [carpeta] [duelos1,duelos2,jefe,casos,encuadres,tutorial,perfiles,potencia,camara,premios,objetos] : gana los 6 duelos trazando con un dedo simulado en un iPhone 13 simulado,
+// node pruebas/pantallas.js [carpeta] [duelos1,duelos2,jefe,casos,encuadres,tutorial,perfiles,potencia,camara,premios,objetos,instala] : gana los 6 duelos trazando con un dedo simulado en un iPhone 13 simulado,
 // y prueba fallos, derrota, abandono, puente, guardado y uso sin conexion. Todo en paralelo.
 const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..'), out = process.argv[2] || __dirname, falla = t => { throw new Error(t); };
 const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
 const srv = http.createServer((q, r) => { const f = path.join(raiz, q.url === '/' ? 'index.html' : decodeURI(q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': tipo[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); });
-const { defaultBrowserType, ...tel } = devices['iPhone 13']; let nav, url;
+const { defaultBrowserType, ...tel } = devices[process.env.TEL || 'iPhone 13']; let nav, url;
 async function pagina() {
   const ctx = await nav.newContext({ ...tel, deviceScaleFactor: 1 }), p = await ctx.newPage(), cdp = await ctx.newCDPSession(p), err = [];
   p.on('pageerror', e => err.push(e.stack)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
@@ -120,6 +120,18 @@ async function premios() {
   await P(() => { __juego.P.premios = Object.keys(DATOS.premios); }); await p.tap('#bPersonaje'); await p.waitForTimeout(400); for (const h of ['baile', 'espalda', 'cabeza', 'botas', 'estela']) { await p.tap(`[data-h=${h}]`); await p.waitForTimeout(250); if (h !== 'estela') { await p.tap('#fichas button:nth-child(3)'); await p.waitForTimeout(250); } await p.foto('pestana-' + h); } await p.tap('#bElegir'); const l = await P(() => JSON.stringify(__juego.P.look)); await p.reload(); if (await P(() => JSON.stringify(__juego.P.look)) !== l || !l.includes('alas')) falla('look ' + l); await p.waitForTimeout(400); await p.foto('menu-vestido');
   p.fin(); console.log('cofre, eleccion de premios, habilidad, nivel, vestuario y recarga: bien');
 }
+// instalacion: boton del inicio y aviso en Android y en iPhone; no sale si ya esta instalado; Chrome no ve errores
+async function instala() {
+  for (const [tel, inst] of [['Pixel 7', 0], ['Pixel 7', 1], ['iPhone 13', 0], ['iPhone 13', 1]]) { const { defaultBrowserType, ...t } = devices[tel], c = await nav.newContext({ ...t, deviceScaleFactor: 1 }), ios = tel.startsWith('iPhone');
+    await c.addInitScript(([ios, inst]) => { window.__prueba = 1; if (ios) Object.defineProperty(navigator, 'standalone', { get: () => !!inst }); else if (inst) { const m = window.matchMedia.bind(window); window.matchMedia = q => q.includes('standalone') ? { matches: true } : m(q); } }, [ios, inst]);
+    const p = await c.newPage(), err = []; p.on('pageerror', e => err.push(e.stack)); await p.goto(url); if (!ios && !inst) { const s = await c.newCDPSession(p); await p.evaluate(() => navigator.serviceWorker.ready); const q = await s.send('Page.getInstallabilityErrors'), m = await s.send('Page.getAppManifest'); const mal = q.installabilityErrors.filter(e => e.errorId !== 'in-incognito'); if (mal.length || m.errors.length) falla('Chrome: ' + JSON.stringify([mal, m.errors])); }
+    if (!ios && !inst) { await p.waitForTimeout(200); await p.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__pide = (window.__pide || 0) + 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e); }); }
+    await p.waitForTimeout(900); const ve = await p.isVisible('#hoja'); if (ve === !!inst) falla(`${tel}, instalado ${inst}: aviso ${ve}`); if (await p.isVisible('#bInstala') === !!inst && !ve) falla(`${tel}, instalado ${inst}: boton`);
+    if (inst) { await c.close(); continue; } await p.screenshot({ path: path.join(out, 'instala-' + (ios ? 'ios' : 'android') + '.png') }); if (ios) { if (!(await p.textContent('#hoja')).includes('Compartir')) falla('pasos iOS'); await p.tap('#hoja button'); } else { await p.tap('#hoja [data-b="0"]'); await p.waitForTimeout(150); if (await p.evaluate(() => window.__pide) !== 1) falla('Android no pide instalar'); if (await p.isVisible('#bInstala')) falla('boton tras instalar'); }
+    await p.reload(); await p.waitForTimeout(900); if (await p.isVisible('#hoja')) falla('el aviso se repite'); await p.tap('#bInstala'); if (!(await p.textContent('#hoja')).includes(ios ? 'Compartir' : 'Instalar')) falla('boton'); await p.screenshot({ path: path.join(out, 'instala-boton-' + (ios ? 'ios' : 'android') + '.png') }); await p.tap('#hoja button'); await p.screenshot({ path: path.join(out, 'instala-menu-' + (ios ? 'ios' : 'android') + '.png') });
+    await p.setViewportSize({ width: 320, height: 568 }); await p.waitForTimeout(100); if (await p.evaluate(() => { const e = document.getElementById('inicio'), b = document.getElementById('bInstala'); return e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1 || b.scrollWidth > b.clientWidth; })) falla('menu 320 con instalar'); if (err.length) falla(err.join()); await c.close(); }
+  console.log('instalar en Android y iPhone: bien');
+}
 async function casos() {
   const p = await pagina(), h = () => p.textContent('#hoja h2'); 
   await p.monta('m.x=1;m.y=9;m.madera=3;m.pasos=60'); await p.casilla(2, 9); await p.tap('#hoja [data-b="0"]'); if (!(await p.evaluate(() => __juego.P.m.g[9][2] === 'H'))) falla('puente');
@@ -131,11 +143,11 @@ async function casos() {
     const v1 = await p.evaluate(() => JSON.parse(localStorage['juego-marcos']).perfiles[0].p.m.vida); if (v0 - v1 !== (i % 3 === 2 ? 1 : 0)) falla(`intento ${i + 1}: corazones ${v0} -> ${v1}`); await p.waitForTimeout(400); await p.tap('#bSigue'); await p.waitForTimeout(100); if (await p.isVisible('#bSigue')) falla('el boton no responde, intento ' + (i + 1)); }
   if (!(await h()).includes('sin corazones')) falla('derrota');
   // reloj del jefe
-  await p.monta('m.x=4;m.y=2;q.h.at.defensa=9'); await p.evaluate(() => { DATOS.mapas[0].duelos['4,1'].js = ['asedio']; }); await p.casilla(4, 1); await p.tap('#hoja [data-b="0"]'); await p.waitForSelector('#bSigue:not([hidden])', { timeout: 15000 }); if (await p.evaluate(() => __juego.jug.fin) !== 'tiempo') falla('reloj');
+  await p.monta('m.x=4;m.y=2;q.h.at.defensa=9'); await p.evaluate(() => { DATOS.mapas[0].duelos['4,1'].js = ['asedio']; }); await p.casilla(4, 1); await p.tap('#hoja [data-b="0"]'); await p.waitForSelector('#bSigue:not([hidden])', { timeout: 22000 }); if (await p.evaluate(() => __juego.jug.fin) !== 'tiempo') falla('reloj');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.context().setOffline(true); await p.reload(); if (!(await p.isVisible('#mapas button')) || !(await p.evaluate(() => !!window.THREE))) falla('sin conexion'); await p.context().setOffline(false);
   await p.setViewportSize({ width: 360, height: 600 }); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) falla('ancho');
   p.fin(); console.log('puente, abandono, toque suelto, fallo, derrota, reloj, sin conexion: bien');
 }
 (async () => { await new Promise(r => srv.listen(0, r)); url = `http://localhost:${srv.address().port}/`; nav = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-  const T = { duelos1: () => gana(['5,17', '4,15', '3,4']), duelos2: () => gana(['2,12', '6,7']), jefe: () => gana(['4,1']), casos, encuadres, tutorial, perfiles, potencia, camara, premios, objetos }, cual = process.argv[3] ? process.argv[3].split(',') : Object.keys(T);
+  const T = { duelos1: () => gana(['5,17', '4,15', '3,4']), duelos2: () => gana(['2,12', '6,7']), jefe: () => gana(['4,1']), casos, encuadres, tutorial, perfiles, potencia, camara, premios, objetos, instala }, cual = process.argv[3] ? process.argv[3].split(',') : Object.keys(T);
   const r = await Promise.allSettled(cual.map(k => T[k]())); r.forEach((q, i) => q.status === 'rejected' && console.error('FALLA', cual[i], q.reason)); if (r.some(q => q.status === 'rejected')) process.exit(1); await nav.close(); console.log('OK'); process.exit(0); })().catch(e => { console.error(e); process.exit(1); });

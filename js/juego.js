@@ -281,8 +281,20 @@
     }
     requestAnimationFrame(cuadro);
   }
-  // fuera de Claude, la primera vez en Safari explica como instalarlo
-  if (navigator.standalone === false && !/claude|localhost/.test(location.hostname)) { let visto = 1; try { visto = localStorage.getItem('juego-marcos-instalar'); localStorage.setItem('juego-marcos-instalar', '1'); } catch {} if (!visto) setTimeout(() => { if (pantalla === 'inicio' && $('velo').hidden) hoja('Instálalo en el iPhone', '<ol><li>Toca el botón Compartir de Safari (un cuadrado con una flecha hacia arriba).</li><li>Elige «Añadir a pantalla de inicio».</li><li>Ábrelo desde el icono nuevo y crea ahí el perfil.</li></ol><p>Después funciona a pantalla completa y sin conexión.</p>', [['Entendido']]); }, 600); }
+  addEventListener('resize', () => { if (pantalla === 'inicio') inicio(); });
+  // instalar fuera de Claude: en Android lo pide el propio navegador; en iPhone hay que explicarlo
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.standalone !== undefined, android = /Android/.test(navigator.userAgent); let pedir = null;
+  const instalado = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, cabe = () => !instalado() && (window.__prueba || !/claude|localhost/.test(location.hostname)) && /^https?:$/.test(location.protocol);
+  const botonInstala = () => { $('bInstala').hidden = !(cabe() && (ios || android || pedir)); };
+  function instala() {
+    if (pedir) { const e = pedir; pedir = null; e.prompt(); e.userChoice.then(r => { if (r.outcome === 'accepted') $('bInstala').hidden = true; }).catch(() => {}); return; }
+    const fin = '<p>Ábrelo siempre desde el icono nuevo. Funciona a pantalla completa y sin conexión.</p>';
+    if (ios) hoja('Instálalo en el iPhone', `<ol><li>Abre esta página en Safari.</li><li>Toca el botón Compartir (un cuadrado con una flecha hacia arriba).</li><li>Elige «Añadir a pantalla de inicio».</li></ol>${fin}`, [['Entendido']]);
+    else hoja('Instálalo en Android', `<ol><li>Abre esta página en Chrome.</li><li>Toca el menú de los tres puntos.</li><li>Elige «Instalar aplicación» o «Añadir a pantalla de inicio».</li></ol>${fin}`, [['Entendido']]);
+  }
+  function avisa() { if (!cabe()) return; let visto = 1; try { visto = localStorage.getItem('juego-marcos-instalar'); } catch {} if (visto || pantalla !== 'inicio' || !$('velo').hidden) return; try { localStorage.setItem('juego-marcos-instalar', '1'); } catch {} pedir ? hoja('Instala el juego', '<p>Tendrás un icono en el móvil y podrás jugar a pantalla completa y sin conexión.</p>', [['Instalar', instala], ['Ahora no', null, 'claro']]) : instala(); }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedir = e; botonInstala(); setTimeout(avisa, 300); }); addEventListener('appinstalled', () => { pedir = null; $('bInstala').hidden = true; });
+  $('bInstala').onclick = instala; botonInstala(); if (ios) setTimeout(avisa, 600);
   Dibujo.objeto($('cPuente').firstChild, 'M'); Dibujo.objeto($('cFuego').firstChild, 'G'); Dibujo.objeto($('bFuego').firstChild, 'G');
   Escena.look = P.look; ver('inicio'); requestAnimationFrame(cuadro);
   guardar(); if (guardaMal) hoja('No se puede guardar', '<p>Este navegador no deja guardar la partida. Puedes jugar, pero al cerrar perderás el progreso.</p>', [['Entendido']]);

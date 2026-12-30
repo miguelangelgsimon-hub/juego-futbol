@@ -62,7 +62,7 @@ footer{background:#fff;padding:12px 16px max(14px,env(safe-area-inset-bottom))}
 h1 span{display:block}
 #menu{position:relative;margin-top:auto;padding-top:min(50vw,34vh);display:grid;gap:12px}#menu #mapas{margin:0;padding:0}
 #bPerfil{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}#bPerfil small{font-size:14px;font-weight:700;color:#5b3aa6}#bPerfil span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rejilla{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 8px}.rejilla button{grid-column:span 2;padding:10px 4px;font-size:16px}.rejilla button:nth-child(n+4){grid-column:span 3}
+.rejilla{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 8px}.rejilla button{grid-column:span 2;padding:10px 4px;font-size:16px}.rejilla button:nth-child(n+4){grid-column:span 3}.rejilla:has(#bInstala:not([hidden])) button{grid-column:span 2}
 #perfiles header h2{margin:0;font-size:24px}#bVuelve,#bAtras,#bRendir{font-size:28px;line-height:1}
 #lista{flex:1;height:0;overflow-y:auto;padding:8px 16px 16px;display:grid;gap:12px;align-content:start}
 .perfil{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px}.perfil.activo{background:#ffd43b}
