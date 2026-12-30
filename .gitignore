@@ -1,0 +1,5 @@
+modelos_origen/
+*.zip
+pruebas/*.png
+node_modules/
+__pycache__/
