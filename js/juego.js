@@ -15,7 +15,7 @@
   const corazon = l => `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 21C3 14 2 10 2 7.500A5.200 5.200 0 0 1 12 5.500 5.200 5.200 0 0 1 22 7.500C22 10 21 14 12 21Z" fill="${l ? '#ff4f7b' : '#6a4aa8'}"/></svg>`;
   const estrella = (l, n = 24) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24"><path d="M12 1.500l3.200 6.800 7.300 1-5.300 5.200 1.300 7.400L12 18.300 5.500 21.900l1.300-7.400L1.500 9.300l7.300-1z" fill="${l ? '#e8590c' : '#cfc6e3'}"/></svg>`;
 
-  function ver(q) { pantalla = q; for (const s of ['inicio', 'perfiles', 'todos', 'mapa', 'duelo', 'vestuario']) $(s).hidden = s !== q; if (q === 'inicio') inicio(); if (q === 'mapa') barra(); }
+  function ver(q) { pantalla = q; for (const s of ['inicio', 'perfiles', 'todos', 'mapa', 'duelo', 'vestuario', 'tienda']) $(s).hidden = s !== q; if (q === 'inicio') inicio(); if (q === 'mapa') barra(); }
   // ventana con titulo, contenido y botones [texto, accion, clase]
   function hoja(tit, html, bot, dib) {
     $('hoja').innerHTML = `${dib ? '<canvas id="dib"></canvas>' : ''}<h2>${tit}</h2>${html}${bot.map((b, i) => `<button data-b="${i}" class="${b[2] || ''}">${b[0]}</button>`).join('')}`;
@@ -29,7 +29,7 @@
   const limpio = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), estrellas = p => p.estrellas.reduce((a, b) => a + b, 0);
   function inicio() {
     const q = perfil(); $('bPerfil').innerHTML = q ? `<span>Perfil: <b>${limpio(q.nombre)}</b></span><small>Nivel ${P.h.nivel} · Cambiar</small>` : '<span>Crear mi perfil</span>';
-    for (const b of ['bPersonaje', 'bEquipo', 'bTutorial']) $(b).disabled = !q;
+    for (const b of ['bPersonaje', 'bEquipo', 'bTutorial', 'bTienda']) $(b).disabled = !q;
     $('portada').style.height = $('bPerfil').offsetTop + $('menu').offsetTop - 4 + 'px';
     $('mapas').innerHTML = ficha(P.m ? P.m.i : P.abierto);
   }
@@ -50,10 +50,10 @@
     if (P.m && P.m.i === i) return abrir();
     if (P.m) return hoja('¿Cambiar de mapa?', `<p>Tienes a medias ${D.mapas[P.m.i].nombre}. Si cambias, ese mapa empezará de cero. Conservas tu nivel y tus premios.</p>`, [['Cambiar', () => empezar(i)], ['Volver', null, 'claro']]);
     empezar(i); };
-  function empezar(i) { L.entrar(P, i); guardar(); abrir(); hoja(D.mapas[i].nombre, `<p>${D.mapas[i].intro}</p><p>Toca una casilla para caminar.</p>`, [['Empezar']], cara(D.mapas[i].jefe)); }
+  function empezar(i) { L.entrar(P, i); guardar(); abrir(); hoja(D.mapas[i].nombre, `<p>${D.mapas[i].intro}</p><p>Toca una casilla para caminar.</p>`, [['Empezar']], cara(D.mapas[i].jefe)); if (i) pito(SON.bien); }
   function abrir() { const m = P.m; vista = { id: yo(), px: m.x, py: m.y, mira: 1, cam: null, torm: L.filaTormenta(m), ruta: [], anda: false }; ruta = []; obra = null; tanda++; $('vuela').hidden = $('logro').hidden = true; avance = null; duel = null; jug = null; ocupado = false; aviso(''); ver('mapa'); }
   const aviso = t => { $('aviso').textContent = t; };
-  function vidas(id) { const n = P.m.vida; $(id).innerHTML = Array.from({ length: L.R.corazones }, (_, i) => corazon(i < n)).join(''); $(id).setAttribute('aria-label', `${n} de ${L.R.corazones} corazones`); }
+  function vidas(id) { const n = P.m.vida; $(id).innerHTML = Array.from({ length: Math.max(n, L.R.corazones) }, (_, i) => corazon(i < n)).join(''); $(id).setAttribute('aria-label', `${n} de ${Math.max(n, L.R.corazones)} corazones`); }
   function barra() {
     const m = P.m; if (!m) return; const n = L.pasosParaAvance(m), f = L.R.llaves - m.ganados;
     vidas('vida');
@@ -121,7 +121,7 @@
       if (e.t === 'rayo') { aviso('¡La tormenta te quita un corazón! Sube.'); pito(SON.rayo, .12, 'sawtooth'); }
       if (e.t === 'cofre') { ruta = []; vista.ruta = []; pito(SON.cofre); barra();
         const luego = ev.some(z => z.t === 'derrota') ? derrota : null; if (!e.o.k) { hoja('Cofre', '<p>Ya tienes todos los premios: te llevas un tiro de fuego.</p>', [['Seguir', luego]]); return; }
-        const q = D.premios[e.o.k]; hoja(q.nombre, `<p>Los cofres dan premios para tu personaje: ${{ baile: 'este es un baile', espalda: 'este va en la espalda', cabeza: 'este va en la cabeza', botas: 'estas son unas botas', estela: 'este es el rastro que deja tu balón' }[q.tipo]}.</p><p>Si lo guardas, lo encontrarás en «Personaje», en el inicio.</p>`, [['Ponérmelo', () => { ponerse(e.o.k); vista.id = yo(); luego?.(); }], ['Guardarlo', luego, 'claro']], muestra(e.o.k)); return; }
+        const q = D.premios[e.o.k]; hoja(q.nombre, `<p>Los cofres dan premios. Este ${SITIO[q.tipo]}.</p><p>Si lo guardas, lo encontrarás en «Personaje», en el inicio.</p>`, [['Ponérmelo', () => { ponerse(e.o.k); vista.id = yo(); luego?.(); }], ['Guardarlo', luego, 'claro']], muestra(e.o.k)); return; }
       if (e.t === 'derrota') return derrota();
     }
     const c = ev.find(e => COGE[e.t]); if (c) return recoge(c);
@@ -130,8 +130,22 @@
   function ponerse(k) { L.poner(P, k); Escena.look = P.look; guardar(); pito(SON.bien); }
   // dibujo de un premio: el personaje con el puesto, o el balon con su estela
   const muestra = (k, id = yo(), base = P.look) => (c, w, h) => { const q = D.premios[k];
+    if (q.tipo === 'balon') return Dibujo.balon(c, w / 2, h / 2, Math.min(w, h) * .36, .3, q.colores); if (q.tipo === 'equipacion') { const f = Escena.retrato('eq1', 'frente', { equipacion: k }), e = Math.min(w, h); if (f) c.drawImage(f, 50, 50, 200, 200, (w - e) / 2, (h - e) / 2, e, e); return; }
     if (q.tipo === 'estela') { for (let i = 11; i >= 0; i--) { const z = i / 12; c.fillStyle = q.colores[Math.min(q.colores.length - 1, Math.floor(z * q.colores.length))]; c.globalAlpha = .85; c.beginPath(); c.arc(w * (.74 - .56 * z), h * (.34 + .4 * z), h * .17 * (1 - z * .75), 0, 7); c.fill(); } c.globalAlpha = 1; return Dibujo.balon(c, w * .74, h * .34, h * .17, .3); }
-    const f = Escena.retrato(id, { baile: 'baile', espalda: 'atras' }[q.tipo] || 'frente', { ...base, [q.tipo]: k }); if (!f) return; const [x, y, l] = { baile: [0, 20, 300], espalda: [40, 60, 220], cabeza: [85, 15, 130], botas: [80, 270, 130] }[q.tipo], e = Math.min(w, h); c.drawImage(f, x, y, l, l, (w - e) / 2, (h - e) / 2, e, e); };
+    const f = Escena.retrato(id, { baile: 'baile', espalda: 'atras' }[q.tipo] || 'frente', { ...base, [q.tipo]: k }); if (!f) return; const [x, y, l] = { baile: [0, 0, 300], espalda: [25, 25, 250], cabeza: [85, 15, 130], botas: [80, 270, 130] }[q.tipo], e = Math.min(w, h); c.drawImage(f, x, y, l, l, (w - e) / 2, (h - e) / 2, e, e); };
+  // tienda: ayudas para el mapa y premios que aun no se tienen. Solo monedas ganadas jugando
+  let puesto = 'ayudas';
+  const SITIO = { baile: 'es un baile', espalda: 'va en la espalda', cabeza: 'va en la cabeza', botas: 'son unas botas', estela: 'es el rastro que deja tu balón', balon: 'es un balón para tus partidos', equipacion: 'es la camiseta de tus compañeros' };
+  const dibAyuda = k => (c, w, h) => { const e = Math.min(w, h); if (k === 'corazon') return Dibujo.corazon(c, w / 2, h / 2, e * .3); const t = document.createElement('canvas'); t.width = t.height = 180; Dibujo.objeto(t, { fuego: 'G', madera: 'M' }[k]); c.drawImage(t, (w - e) / 2, (h - e) / 2, e, e); };
+  function tienda() { if (!Escena.lista()) return sin3D(); if (pantalla !== 'tienda') ver('tienda'); $('saldo').textContent = P.monedas; $('saldo').parentNode.setAttribute('aria-label', `Tienes ${P.monedas} monedas`); Dibujo.moneda($('mon').getContext('2d'), 48, 48, 42);
+    $('puestos').innerHTML = Object.entries({ ayudas: 'Ayudas', ...D.huecos }).map(([k, n]) => `<button data-h="${k}" aria-pressed="${k === puesto}">${n}</button>`).join('');
+    const ay = puesto === 'ayudas', ks = ay ? Object.keys(D.ayudas) : Object.keys(D.premios).filter(k => D.premios[k].tipo === puesto && !P.premios.includes(k));
+    $('genero').innerHTML = (ay ? `<p>${P.m ? `Se usan en el mapa que tienes a medias: ${D.mapas[P.m.i].nombre}.` : 'Se usan en el próximo mapa que empieces.'}</p>` : '') + ks.map(k => { const c = L.precio(k), f = c - P.monedas, no = ay && !L.sirve(P, k), q = ay ? P.bolsa[k] : 0; return `<button data-k="${k}" ${no || f > 0 ? 'disabled' : ''}><canvas width="180" height="180" aria-hidden="true"></canvas><b>${(D.ayudas[k] || D.premios[k]).nombre}</b><span>${c} monedas</span><small>${no ? (q ? 'Ya lo tienes' : 'Ahora no hace falta') : f > 0 ? `Te faltan ${f}` : q ? `Tienes ${q}` : 'Comprar'}</small></button>`; }).join('') + (ks.length ? '' : '<p>Ya tienes todos los de esta sección.</p>');
+    for (const b of $('genero').querySelectorAll('[data-k]')) (ay ? dibAyuda : muestra)(b.dataset.k)(b.firstChild.getContext('2d'), 180, 180); }
+  $('puestos').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; puesto = b.dataset.h; const x = $('puestos').scrollLeft; tienda(); $('genero').scrollTop = 0; $('puestos').scrollLeft = x; $('puestos').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'center' }); };
+  $('genero').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; const k = b.dataset.k, a = D.ayudas[k], q = a || D.premios[k];
+    hoja(q.nombre, `<p>${a ? a.nota : `Este premio ${SITIO[q.tipo]}.`}</p><p>Cuesta ${L.precio(k)} monedas y tienes ${P.monedas}.</p>`, [['Comprar', () => { if (!L.comprar(P, k)) return; guardar(); pito(SON.cofre); tienda(); if (!a) hoja(`Conseguido: ${q.nombre}`, '<p>Puedes cambiarlo cuando quieras en «Personaje».</p>', [['Ponérmelo', () => ponerse(k)], ['Guardarlo', null, 'claro']], muestra(k)); }], ['Ahora no', null, 'claro']], a ? dibAyuda(k) : muestra(k)); };
+  $('bTienda').onclick = () => { puesto = 'ayudas'; tienda(); }; $('bCierra').onclick = () => ver('inicio');
   // premios tras superar un mapa: 1 de 3 (2 si hay tres estrellas) y, en los mapas 2, 4 y 6, una habilidad
   function premios() { const q = P.pend; if (!q) return;
     if (q.op.length) { hoja(q.n > 1 ? 'Elige 2 premios' : 'Elige un premio', `<div class="premios">${q.op.map(k => `<button data-k="${k}"><canvas width="180" height="180" aria-hidden="true"></canvas><b>${D.premios[k].nombre}</b><small>${D.huecos[D.premios[k].tipo]}</small></button>`).join('')}</div><p>Los que no elijas pueden volver a salir.</p>`, []); $('hoja').querySelectorAll('[data-k]').forEach(b => muestra(b.dataset.k)(b.firstChild.getContext('2d'), 180, 180)); }
@@ -142,8 +156,8 @@
     hoja('Te has quedado sin corazones', '<p>El mapa vuelve a empezar, pero conservas tu nivel y tus premios.</p>', [['Intentarlo otra vez', () => abrir()], ['Ir al inicio', () => ver('inicio'), 'claro']]); }
 
   // perfiles: cada uno con su partida, su nivel y su personaje
-  function perfiles() { ver('perfiles'); $('bCrear').disabled = caja.perfiles.length >= MAX; $('bCrear').textContent = caja.perfiles.length >= MAX ? `Máximo: ${MAX} perfiles` : 'Crear perfil';
-    $('lista').innerHTML = caja.perfiles.map(q => `<div class="perfil${q.id === caja.activo ? ' activo' : ''}"><button data-u="${q.id}"><canvas width="96" height="96" aria-hidden="true"></canvas><span><b>${limpio(q.nombre)}</b><small>Nivel ${q.p.h.nivel} · ${estrellas(q.p)} de ${D.mapas.length * 3} estrellas</small></span></button><button class="mini" data-x="${q.id}" aria-label="Borrar el perfil ${limpio(q.nombre)}">Borrar</button></div>`).join('');
+  function perfiles() { ver('perfiles'); $('bCrear').disabled = caja.perfiles.length >= MAX; $('bUsar').disabled = caja.perfiles.length >= MAX; $('bCrear').textContent = caja.perfiles.length >= MAX ? `Máximo: ${MAX} perfiles` : 'Crear perfil';
+    $('lista').innerHTML = caja.perfiles.map(q => `<div class="perfil${q.id === caja.activo ? ' activo' : ''}"><button data-u="${q.id}"><canvas width="96" height="96" aria-hidden="true"></canvas><span><b>${limpio(q.nombre)}</b><small>Nivel ${q.p.h.nivel} · ${estrellas(q.p)} de ${D.mapas.length * 3} estrellas</small></span></button><button class="mini" data-x="${q.id}" aria-label="Borrar el perfil ${limpio(q.nombre)}">Borrar</button><button class="mini" data-q="${q.id}" aria-label="Código del perfil ${limpio(q.nombre)}">Código</button></div>`).join('');
     if (Escena.lista()) caja.perfiles.forEach((q, i) => $('lista').children[i].querySelector('canvas').getContext('2d').drawImage(Escena.retrato(q.p.personaje || 'marea', 'frente', q.p.look || {}), 80, 20, 140, 140, 0, 0, 96, 96)); }
   function activa(q) { caja.activo = q ? q.id : null; P = q ? L.alDia(q.p) : L.nueva(); Escena.look = P.look; vista = null; duel = jug = null; guardar(); }
   function crear(luego) {
@@ -152,13 +166,22 @@
       const q = { id: 'p' + Date.now().toString(36), nombre: n, p: L.nueva() }; caja.perfiles.push(q); campo.blur(); cerrar(); scrollTo(0, 0); activa(q); pito(SON.bien); luego ? luego() : vestuario(); };
     $('hoja').onclick = e => { if (e.target.closest('[data-b="0"]')) fin(); else base(e); }; campo.oninput = () => { $('malo').hidden = true; }; campo.onkeydown = e => { if (e.key === 'Enter') fin(); }; campo.focus();
   }
-  $('bPerfil').onclick = () => caja.perfiles.length ? perfiles() : crear(); $('bCrear').onclick = () => crear(); $('bVuelve').onclick = () => ver('inicio');
-  $('lista').onclick = e => { const u = e.target.closest('[data-u]'), x = e.target.closest('[data-x]');
+  // codigo para llevarse un perfil a otro movil o recuperarlo si se borra el juego
+  function daCodigo(q) { if (q.p.pend) return hoja('Falta elegir el premio', '<p>Elige antes el premio que tienes pendiente. Después podrás crear el código.</p>', [['Entendido']]);
+    const cod = L.aCodigo(q.nombre, q.p), manda = !!navigator.share; hoja(`Código de ${limpio(q.nombre)}`, `<p>Guárdalo en Notas o envíatelo. Sirve para recuperar el perfil en cualquier móvil.</p><textarea id="cod" readonly rows="6" aria-label="Código">${cod}</textarea><p id="malo" role="status"></p><p>Guarda el nivel, las monedas, las estrellas y los premios. No guarda un mapa a medias. Si sigues jugando, crea otro.</p>`, [['Copiar'], ...(manda ? [['Enviar']] : []), ['Cerrar', null, 'claro']]);
+    const base = $('hoja').onclick; $('hoja').onclick = e => { const b = e.target.closest('[data-b]'), t = $('cod'); if (e.target === t) return t.select(); if (!b) return; if (b.dataset.b === '0') { const bien = () => { $('malo').textContent = 'Copiado. Ya puedes pegarlo.'; pito(SON.bien); }, mal = () => { t.focus(); t.select(); let si = false; try { si = document.execCommand('copy'); } catch {} si ? bien() : $('malo').textContent = 'Mantén pulsado el código y elige «Copiar».'; }; try { navigator.clipboard.writeText(cod).then(bien, mal); } catch { mal(); } return; } if (manda && b.dataset.b === '1') { navigator.share({ title: 'El juego de Marcos', text: cod }).catch(() => {}); return; } base(e); }; }
+  function usaCodigo() { hoja('Recuperar un perfil', '<label for="cod">Pega aquí el código:</label><textarea id="cod" rows="4" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea><p id="malo" role="alert" hidden></p>', [['Recuperar'], ['Volver', null, 'claro']]);
+    const base = $('hoja').onclick; $('cod').oninput = () => { $('malo').hidden = true; }; $('hoja').onclick = e => { if (!e.target.closest('[data-b="0"]')) return base(e); const x = L.deCodigo($('cod').value); if (!x) { $('malo').hidden = false; $('malo').textContent = 'El código no es correcto. Cópialo entero, sin cambiar nada.'; return; }
+      let n = x.nombre.slice(0, 12) || 'Perfil', i = 2; while (caja.perfiles.some(q => q.nombre.toLowerCase() === n.toLowerCase())) n = `${x.nombre.slice(0, 10)} ${i++}`; const q = { id: 'p' + Date.now().toString(36), nombre: n, p: x.p }; caja.perfiles.push(q); $('cod').blur(); cerrar(); scrollTo(0, 0); activa(q); pito(SON.gol); perfiles(); hoja(`Hola de nuevo, ${limpio(n)}`, `<p>Nivel ${q.p.h.nivel}, ${estrellas(q.p)} estrellas y ${q.p.monedas} monedas recuperadas.</p>`, [['Seguir']], q.p.personaje ? cara(q.p.personaje) : null); }; }
+  $('bUsar').onclick = usaCodigo;
+  $('bPerfil').onclick = () => caja.perfiles.length ? perfiles() : bienvenida();
+  const bienvenida = () => hoja('Tu perfil', '<p>Crea un perfil nuevo o recupera uno con su código.</p>', [['Crear perfil', () => crear()], ['Usar un código', usaCodigo, 'claro'], ['Volver', null, 'claro']]); $('bCrear').onclick = () => crear(); $('bVuelve').onclick = () => ver('inicio');
+  $('lista').onclick = e => { const u = e.target.closest('[data-u]'), x = e.target.closest('[data-x]'), k = e.target.closest('[data-q]'); if (k) return daCodigo(caja.perfiles.find(q => q.id === k.dataset.q));
     if (u) { activa(caja.perfiles.find(q => q.id === u.dataset.u)); pito(SON.bien); ver('inicio'); }
     if (x) { const q = caja.perfiles.find(z => z.id === x.dataset.x); hoja(`¿Borrar a ${limpio(q.nombre)}?`, '<p>Se pierden su partida, su nivel y sus premios. No se puede deshacer.</p>', [['No borrar'], ['Borrar', () => { caja.perfiles = caja.perfiles.filter(z => z !== q); if (caja.activo === q.id) activa(caja.perfiles[0]); else guardar(); perfiles(); }, 'claro']]); } };
 
   // vestuario
-  const TONOS = { marea: [392, 440, 523, 440], nova: [262, 262, 392, 330], cresta: [196, 233, 262, 294], bruma: [523, 659, 587, 784], cometa: [330, 494, 440, 659], chispa: [440, 440, 587, 523], rancho: [294, 370, 440, 370], sombra: [220, 262, 247, 208], canguro: [330, 440, 330, 494], aspas: [294, 392, 494, 587], pinguino: [349, 311, 349, 415], foco: [262, 330, 392, 523] };
+  const TONOS = { marea: [392, 440, 523, 440], nova: [262, 262, 392, 330], cresta: [196, 233, 262, 294], bruma: [523, 659, 587, 784], cometa: [330, 494, 440, 659], chispa: [440, 440, 587, 523], rancho: [294, 370, 440, 370], sombra: [220, 262, 247, 208], canguro: [330, 440, 330, 494], aspas: [294, 392, 494, 587], pinguino: [349, 311, 349, 415], foco: [262, 330, 392, 523], robotito: [262, 262, 523, 262], helice: [392, 494, 587, 784], gallina: [523, 523, 587, 440], patin: [349, 440, 523, 440] };
   const musica = id => pito(TONOS[id].concat(TONOS[id], TONOS[id].slice().reverse(), TONOS[id][0]), .238, 'square');
   let prueba = 'marea', alElegir = null;
   let hueco = 'personaje', lk = {};
@@ -166,7 +189,7 @@
   // pestanas: personaje y un hueco por tipo de premio; solo salen los premios conseguidos
   function fichas() { $('pestanas').innerHTML = Object.entries({ personaje: 'Personaje', ...D.huecos }).map(([k, n]) => `<button data-h="${k}" aria-pressed="${k === hueco}">${n}</button>`).join('');
     const tengo = P.premios.filter(k => D.premios[k].tipo === hueco), ops = hueco === 'personaje' ? D.personajes.map(([id, n]) => [id, n]) : [['', hueco === 'baile' ? D.personajes.find(p => p[0] === prueba)[2] : 'Ninguno'], ...tengo.map(k => [k, D.premios[k].nombre])];
-    $('fichas').innerHTML = ops.map(([k, n]) => `<button role="radio" data-p="${k}" aria-label="${n}"><canvas width="150" height="130"></canvas></button>`).join('') + (hueco !== 'personaje' && tengo.length < 3 ? '<p>Consigue más en los cofres y al superar mapas.</p>' : '');
+    $('fichas').innerHTML = ops.map(([k, n]) => `<button role="radio" data-p="${k}" aria-label="${n}"><canvas width="150" height="130"></canvas></button>`).join('') + (hueco !== 'personaje' && tengo.length < 3 ? '<p>Consigue más en los cofres, en la tienda y al superar mapas.</p>' : '');
     for (const b of $('fichas').querySelectorAll('button')) { const c = b.firstChild.getContext('2d'), k = b.dataset.p; if (hueco === 'personaje') c.drawImage(Escena.retrato(k, 'frente', {}), 62, 18, 176, 152, 0, 0, 150, 130); else if (k) muestra(k, prueba, lk)(c, 150, 130); else if (hueco === 'baile') c.drawImage(Escena.retrato(prueba, 'baile', {}), 30, 60, 240, 208, 0, 0, 150, 130); else { c.strokeStyle = '#8a78b8'; c.lineWidth = 8; c.beginPath(); c.arc(75, 65, 32, 0, 7); c.moveTo(53, 88); c.lineTo(97, 42); c.stroke(); } }
     marcaPer(); }
   function marcaPer() { const q = D.personajes.find(p => p[0] === prueba), v = lk[hueco]; $('nomPer').textContent = hueco === 'personaje' ? q[1] : v ? D.premios[v].nombre : hueco === 'baile' ? q[2] : 'Ninguno'; $('bBaile').hidden = !['personaje', 'baile'].includes(hueco); $('bBaile').textContent = hueco === 'baile' ? 'Ver baile' : `Baile: ${lk.baile ? D.premios[lk.baile].nombre : q[2]}`; for (const b of $('fichas').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.p === (hueco === 'personaje' ? prueba : v || '')); }
@@ -199,7 +222,7 @@
   let festejo = 0; // ms hasta enfocar al protagonista tras ganar el duelo
   function prepara() {
     ponCam(false); toques.clear();
-    const d = duel, def = D.jugadas[d.js[d.n]]; jug = Jugada.crear(def, L.atributos(P), d.f, d.r.id, d.r.reloj); jug.def = def; Escena.monta(jug, yo()); vidas('vidaD'); $('cuenta').innerHTML = `Jugada ${d.n + 1} de ${d.js.length}<br>Intento ${d.it + 1} de ${L.R.intentos}`;
+    const d = duel, def = D.jugadas[d.js[d.n]]; jug = Jugada.crear(def, L.atributos(P), d.f, d.r.id, d.r.reloj); jug.def = def; Escena.monta(jug, yo(), D.mapas[P.m.i]); vidas('vidaD'); $('cuenta').innerHTML = `Jugada ${d.n + 1} de ${d.js.length}<br>Intento ${d.it + 1} de ${L.R.intentos}`;
     $('bSigue').hidden = $('grito').hidden = $('bSaltar').hidden = true; $('reloj').hidden = !(d.r.reloj && def.tipo === 'ataque'); $('fase').textContent = def.nombre; dicta();
     if (tieneFuego() && !P.visto.F) { P.visto.F = 1; guardar(); hoja('Tienes un tiro de fuego', '<ol><li>Toca el botón «Fuego», arriba.</li><li>Traza hacia la portería.</li></ol><p>Nadie lo para. Si no marcas, no se gasta.</p>', [['¡Vale!']], () => Dibujo.objeto($('dib'), 'G')); }
   }
@@ -217,10 +240,10 @@
   }
   $('bRendir').onclick = () => { if (tut) return finTut(); if (!duel || !$('bSigue').hidden && $('bSigue').textContent !== 'Repetir la jugada') return; hoja('¿Dejar el duelo?', '<p>Puedes volver a retarle, pero empezarás desde la primera jugada.</p>', [['Seguir jugando'], ['Dejarlo', () => { duel = jug = null; vuelve(); }, 'claro']]); };
   function final(d) {
-    const i = P.m.i, f = L.cerrar(P, d); guardar(); duel = jug = null; const trasMapa = () => P.pend ? premios() : P.h.puntos ? equipo() : null;
+    const i = P.m.i, ab = P.abierto, f = L.cerrar(P, d); f.abre = P.abierto > ab; guardar(); duel = jug = null; const trasMapa = () => P.pend ? premios() : P.h.puntos ? equipo() : null;
     if (f.jefe) { ver('inicio');
-      return hoja('¡Mapa superado!', `<div class="estrellas">${f.logros.map(l => estrella(l, 46)).join('')}</div><ul><li>Vencer al jefe: conseguido</li><li>Encontrar los 2 balones dorados: ${f.logros[1] ? 'conseguido' : 'pendiente'}</li><li>Ganar a los 5 rivales: ${f.logros[2] ? 'conseguido' : 'pendiente'}</li></ul><p>${i === D.mapas.length - 1 ? 'Has terminado el mapa de prueba.' : `Se ha abierto ${D.mapas[i + 1].nombre}.`}</p>`, [[P.pend ? 'Elegir premio' : 'Seguir', trasMapa]], cara(yo())); }
-    vuelve(); hoja('¡Duelo ganado!', `<p>Ganas ${d.r.xp} puntos de experiencia.${f.sube ? ` Subes al nivel ${P.h.nivel}: al superar el mapa podrás mejorar.` : ''}</p>`, [['Seguir']], cara(yo()));
+      return hoja(i === D.mapas.length - 1 ? '¡Has ganado el juego!' : '¡Mapa superado!', `<div class="estrellas">${f.logros.map(l => estrella(l, 46)).join('')}</div><ul><li>Vencer al jefe: conseguido</li><li>Encontrar los 2 balones dorados: ${f.logros[1] ? 'conseguido' : 'pendiente'}</li><li>Ganar a los 5 rivales: ${f.logros[2] ? 'conseguido' : 'pendiente'}</li></ul><p>Ganas ${f.monedas} monedas. ${i === D.mapas.length - 1 ? 'La tormenta se ha ido: ¡has salvado la isla! Repite los mapas para conseguir todas las estrellas.' : f.abre ? `Se ha abierto ${D.mapas[i + 1].nombre}.` : ''}</p>`, [[P.pend ? 'Elegir premio' : 'Seguir', trasMapa]], cara(yo())); }
+    vuelve(); hoja('¡Duelo ganado!', `<p>Ganas ${d.r.xp} puntos de experiencia y ${f.monedas} monedas.${f.sube ? ` Subes al nivel ${P.h.nivel}: al superar el mapa podrás mejorar.` : ''}</p>`, [['Seguir']], cara(yo()));
   }
 
   // trazo con el dedo: puntos de pantalla con su hora
@@ -251,18 +274,17 @@
       return `<div class="at"><span>${D.atributos[a]}</span><span class="barra"><i style="width:${Math.min(100, n / max * 100)}%"></i></span>${da ? `<button class="mini" data-a="${a}" aria-label="Mejorar ${D.atributos[a]}" style="background:#ffd43b">${n} +1</button>` : `<b>${n}</b>`}</div>`; }).join('') + (P.hab.length ? `<ul>${P.hab.map(k => `<li>${D.habilidades[k].nombre}: ${D.habilidades[k].nota}</li>`).join('')}</ul>` : '<p>Habilidades: las eliges al superar los mapas 2, 4 y 6.</p>'), [['Cerrar', null, 'claro']], cara(yo()));
     const antes = $('hoja').onclick; $('hoja').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return antes(e); if (L.mejorar(P, b.dataset.a)) { pito(SON.bien); guardar(); equipo(); } };
   }
-  const ayuda = () => hoja('Cómo se juega', `<ul><li>Toca una casilla para caminar. La tormenta sube con tus pasos.</li><li>Gana 3 duelos para abrir el estadio y vence al jefe.</li><li>Troncos: con 3 haces un puente.</li><li>Zumo: devuelve 2 corazones.</li><li>Balón dorado: da un tiro de fuego que el portero no para. Enciéndelo con «Fuego» en un partido; contra el jefe no vale. Con los 2 ganas una estrella.</li><li>Los cofres dan bailes, ropa y estelas. Póntelos en «Personaje».</li></ul><p>En las jugadas:</p><ul><li>Trazo rápido: fuerte. Trazo lento: flojo, y los pases van por alto.</li><li>Trazo en curva: balón con efecto.</li><li>Trazo corto sin compañeros cerca: regate. Solo uno cada vez que recibes.</li><li>Pase lento al área: centro para rematar de cabeza.</li><li>Fuera de juego: no puedes pasar a quien esté por detrás del último defensa. En los primeros duelos no se pita.</li><li>Para mover la cámara, arrastra con dos dedos; sepáralos para acercarte. También puedes tocar «Cámara» y usar uno.</li></ul><p>Tiro da fuerza y alcance; Pase, mejor control; Regate, más espacio; Defensa, un portero con más alcance.</p>`, [['Entendido']]);
+  const ayuda = () => hoja('Cómo se juega', `<ul><li>Toca una casilla para caminar. La tormenta sube con tus pasos.</li><li>Gana 3 duelos para abrir el estadio y vence al jefe.</li><li>Troncos: con 3 haces un puente.</li><li>Zumo: devuelve 2 corazones.</li><li>Balón dorado: da un tiro de fuego que el portero no para. Enciéndelo con «Fuego» en un partido; contra el jefe no vale. Con los 2 ganas una estrella.</li><li>Los cofres dan bailes, ropa y estelas. Póntelos en «Personaje».</li><li>Cada duelo da monedas para la tienda. No se usa dinero de verdad.</li></ul><p>En las jugadas:</p><ul><li>Trazo rápido: fuerte. Trazo lento: flojo, y los pases van por alto.</li><li>Trazo en curva: balón con efecto.</li><li>Trazo corto sin compañeros cerca: regate. Solo uno cada vez que recibes.</li><li>Pase lento al área: centro para rematar de cabeza.</li><li>Fuera de juego: no puedes pasar a quien esté por detrás del último defensa. En los primeros duelos no se pita.</li><li>Para mover la cámara, arrastra con dos dedos; sepáralos para acercarte. También puedes tocar «Cámara» y usar uno.</li></ul><p>Tiro da fuerza y alcance; Pase, mejor control; Regate, más espacio; Defensa, un portero con más alcance.</p>`, [['Entendido']]);
   $('bEquipo').onclick = $('bHeroe').onclick = () => { if (!avance) equipo(); };
   $('bAyuda').onclick = ayuda;
   $('bSalir').onclick = () => { if (!avance) ver('inicio'); };
   $('tablero').addEventListener('click', e => { if (!geo) return; const r = $('tablero').getBoundingClientRect(); ir(Math.floor((e.clientX - r.left - geo.ox) / geo.z), Math.floor((e.clientY - r.top - geo.oy) / geo.z)); });
-  addEventListener('resize', () => { if (pantalla === 'inicio') inicio(); });
   addEventListener('keydown', e => { const q = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (q && pantalla === 'mapa' && !avance && $('velo').hidden) { e.preventDefault(); ir(P.m.x + q[0], P.m.y + q[1]); } });
 
   function cuadro(t) {
     const dt = Math.min(60, t - previo); previo = t; const tt = quieto ? 0 : t;
     if (pantalla === 'inicio') Dibujo.portada($('portada'), tt, yo());
-    if (pantalla === 'vestuario') Escena.vitrina(prueba, lk, $('vitrina'), dt / 1000, t / 1000);
+    if (pantalla === 'vestuario') Escena.vitrina(hueco === 'equipacion' ? 'eq1' : prueba, lk, $('vitrina'), dt / 1000, t / 1000);
     if (pantalla === 'mapa' && P.m && vista) {
       if (avance) { const a = avance; a.k = Math.min(1, a.k + dt / 150); vista.px = a.ax + (a.x - a.ax) * a.k; vista.py = a.ay + (a.y - a.ay) * a.k;
         if (a.k >= 1) { avance = null; sucesos(a.ev); if ($('velo').hidden) siguiente(); else if (!ocupado) { ruta = []; vista.ruta = []; vista.anda = false; } } }

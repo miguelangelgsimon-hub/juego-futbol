@@ -6,11 +6,14 @@ const Logica = (D => {
   const elige = a => a[Math.floor(azar() * a.length)];
 
   const nueva = () => ({ v: 3, personaje: null, tutorial: false, abierto: 0, estrellas: D.mapas.map(() => 0), aprendido: false,
-    h: { nivel: 1, xp: 0, puntos: 0, at: { regate: 2, pase: 2, tiro: 2, defensa: 2 } }, premios: [], look: {}, hab: [], visto: {}, pend: null, m: null });
+    h: { nivel: 1, xp: 0, puntos: 0, at: { regate: 2, pase: 2, tiro: 2, defensa: 2 } }, premios: [], look: {}, hab: [], visto: {}, pend: null, monedas: 0, bolsa: { fuego: 0, corazon: 0, madera: 0 }, m: null });
   // partidas guardadas con versiones anteriores: el equipo de los cofres pasa a sumar como nivel
   function alDia(p) {
     const n = nueva(); for (const k of ['premios', 'look', 'hab', 'visto', 'pend']) if (p[k] === undefined) p[k] = n[k];
     if (p.h.eq) { for (const a in p.h.eq) p.h.at[a] += p.h.eq[a].r + 1; delete p.h.eq; }
+    p.estrellas = p.estrellas || []; if (p.monedas === undefined) { p.monedas = D.monedas.estrella * p.estrellas.reduce((a, b) => a + b, 0); p.bolsa = n.bolsa; }
+    while (p.estrellas.length < D.mapas.length) p.estrellas.push(0); // mapas nuevos: se abre el siguiente al ultimo superado
+    const k = p.estrellas.findIndex(e => !e); p.abierto = Math.max(p.abierto || 0, k < 0 ? D.mapas.length - 1 : k);
     if (p.m && p.m.fuego === undefined) p.m.fuego = p.m.oro;
     return p;
   }
@@ -20,7 +23,13 @@ const Logica = (D => {
     let x, y;
     g.forEach((f, r) => f.forEach((c, k) => { if (c === 'S') { x = k; y = r; f[k] = '.'; } }));
     p.m = { i, g, x, y, pasos: 0, vida: R.corazones, madera: 0, ganados: 0, oro: 0, fuego: 0, dano: 0 };
+    for (const k in p.bolsa) while (p.bolsa[k] > 0) { p.bolsa[k]--; aplica(p.m, k); } // ayudas compradas antes de empezar
   }
+  // tienda. Una ayuda se usa en el mapa que esta a medias; si no hay ninguno, espera al siguiente
+  const aplica = (m, k) => { if (k === 'fuego') m.fuego++; if (k === 'corazon') m.vida++; if (k === 'madera') m.madera += R.puente; };
+  function sirve(p, k) { const m = p.m; return !m ? p.bolsa[k] < D.ayudas[k].tope : k === 'corazon' ? m.vida <= R.corazones : k === 'madera' ? m.madera < R.puente && !m.g.some(f => f.includes('H')) : m.fuego < D.ayudas.fuego.tope + 2; }
+  const precio = k => D.ayudas[k] ? D.ayudas[k].precio : D.precios[D.premios[k].tipo];
+  function comprar(p, k) { const c = precio(k); if (!(p.monedas >= c)) return false; if (D.ayudas[k]) { if (!sirve(p, k)) return false; p.m ? aplica(p.m, k) : p.bolsa[k]++; } else { if (p.premios.includes(k)) return false; p.premios.push(k); } p.monedas -= c; return true; }
   const celda = (m, x, y) => (m.g[y] || [])[x] || '#';
   const solida = c => '#T~'.includes(c);
   // primera fila cubierta por la tormenta
@@ -101,7 +110,7 @@ const Logica = (D => {
     m.g[d.y][d.x] = '.'; if (!d.jefe) m.ganados++;
     let sube = 0; p.h.xp += d.r.xp;
     while (p.h.xp >= xpNivel(p.h.nivel)) { p.h.xp -= xpNivel(p.h.nivel); p.h.nivel++; p.h.puntos++; sube++; }
-    const out = { gana: true, sube, jefe: d.jefe };
+    const monedas = D.monedas[d.jefe ? 'jefe' : 'rival']; p.monedas += monedas; const out = { gana: true, sube, jefe: d.jefe, monedas };
     if (d.jefe) {
       const todos = !m.g.some(f => f.some(c => '123'.includes(c)));
       out.logros = [true, m.oro >= 2, todos];
@@ -125,6 +134,23 @@ const Logica = (D => {
   const poner = (p, k) => { p.look = { ...p.look, [D.premios[k].tipo]: k }; };
   // los puntos de nivel solo se reparten entre mapas
   function mejorar(p, a) { if (!p.m && p.h.puntos > 0 && a in p.h.at) { p.h.puntos--; p.h.at[a]++; return true; } return false; }
-  return { R, nueva, entrar, celda, solida, alDia, sortea, elegir, poner, filaTormenta, pasosParaAvance, camino, paso, puente, util, duelo, atributos, resultado, cerrar, mejorar, xpNivel, ponAzar: f => azar = f };
+  // codigo para recuperar un perfil en otro movil: nombre, nivel, monedas, estrellas, premios y habilidades. No guarda un mapa a medias
+  const LETRAS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', AT = ['regate', 'pase', 'tiro', 'defensa'], BO = ['fuego', 'corazon', 'madera'], VI = ['M', 'E', 'G', 'F', 'U'], HU = ['baile', 'espalda', 'cabeza', 'botas', 'estela', 'balon', 'equipacion'];
+  const suma = b => { let c = 0xffff; for (const x of b) { c ^= x << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? (c << 1 ^ 0x1021) & 0xffff : c << 1 & 0xffff; } return c; };
+  const bits = (lista, si) => { const b = Array(Math.ceil(lista.length / 8)).fill(0); lista.forEach((k, i) => { if (si(k)) b[i >> 3] |= 1 << i % 8; }); return [b.length, ...b]; };
+  function aCodigo(nombre, p) {
+    const pr = Object.keys(D.premios), dos = n => [Math.min(65535, n) >> 8, Math.min(65535, n) & 255], n = [...new TextEncoder().encode(nombre)];
+    const b = [1, D.personajes.findIndex(q => q[0] === p.personaje) + 1, p.h.nivel, ...dos(p.h.xp), p.h.puntos, ...AT.map(a => p.h.at[a]), ...dos(p.monedas), ...BO.map(k => p.bolsa[k]), (p.tutorial ? 1 : 0) | (p.aprendido ? 2 : 0), ...bits(VI, k => p.visto[k]), p.estrellas.length, ...p.estrellas, ...bits(pr, k => p.premios.includes(k)), ...HU.map(h => pr.indexOf(p.look[h]) + 1), ...bits(Object.keys(D.habilidades), k => p.hab.includes(k)), n.length, ...n];
+    b.push(...dos(suma(b))); let t = '', v = 0, k = 0; for (const x of b) { v = v << 8 | x; k += 8; while (k >= 5) { k -= 5; t += LETRAS[v >> k & 31]; } v &= (1 << k) - 1; } if (k) t += LETRAS[v << 5 - k & 31];
+    return t.match(/.{1,4}/g).join('-');
+  }
+  function deCodigo(txt) { // devuelve { nombre, p } o null si el codigo esta mal
+    const t = txt.toUpperCase().replace(/[^A-Z0-9]/g, ''), b = []; let v = 0, k = 0; for (const c of t) { const q = LETRAS.indexOf(c); if (q < 0) return null; v = v << 5 | q; k += 5; if (k >= 8) { k -= 8; b.push(v >> k & 255); v &= (1 << k) - 1; } }
+    if (b.length < 20 || b[0] !== 1 || suma(b.slice(0, -2)) !== (b[b.length - 2] << 8 | b[b.length - 1])) return null;
+    let i = 1; const u = () => b[i++], dos = () => u() << 8 | u(), mascara = l => { const n = u(), m = b.slice(i, i += n); return l.filter((_, j) => m[j >> 3] >> j % 8 & 1); }, pr = Object.keys(D.premios), p = nueva();
+    const per = u(); p.personaje = per ? D.personajes[per - 1]?.[0] || null : null; p.h.nivel = u(); p.h.xp = dos(); p.h.puntos = u(); for (const a of AT) p.h.at[a] = u(); p.monedas = dos(); for (const q of BO) p.bolsa[q] = u(); const f = u(); p.tutorial = !!(f & 1); p.aprendido = !!(f & 2); for (const q of mascara(VI)) p.visto[q] = 1;
+    p.estrellas = Array.from({ length: u() }, () => Math.min(3, u())); p.premios = mascara(pr); for (const h of HU) { const q = pr[u() - 1]; if (q && p.premios.includes(q)) p.look[h] = q; } p.hab = mascara(Object.keys(D.habilidades)); const nombre = new TextDecoder().decode(new Uint8Array(b.slice(i + 1, i + 1 + b[i]))); return { nombre, p: alDia(p) };
+  }
+  return { sirve, precio, comprar, aCodigo, deCodigo, R, nueva, entrar, celda, solida, alDia, sortea, elegir, poner, filaTormenta, pasosParaAvance, camino, paso, puente, util, duelo, atributos, resultado, cerrar, mejorar, xpNivel, ponAzar: f => azar = f };
 })(typeof DATOS !== 'undefined' ? DATOS : require('./datos.js'));
 if (typeof module !== 'undefined') module.exports = Logica;

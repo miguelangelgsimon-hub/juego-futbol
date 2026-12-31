@@ -1,14 +1,20 @@
 # El juego de Marcos
 
-Juego de rol y fútbol, como web instalable (PWA). Prototipo del 2026-12-30: un mapa, 6 duelos, 14 jugadas, 8 personajes con su baile, 16 premios, 4 habilidades, tutorial y perfiles. Las versiones anteriores siguen en `Isla Gol`, `Isla Gol 3D` e `Isla Gol 3D v2`.
+Juego de rol y fútbol, como web instalable (PWA). Versión del 2026-12-31: 8 mapas con su jefe, 48 duelos, 112 jugadas, 8 personajes con su baile, 45 premios, 4 habilidades, tienda, tutorial, perfiles y código para recuperarlos. Las versiones anteriores siguen en `Isla Gol`, `Isla Gol 3D` e `Isla Gol 3D v2`.
 
-- `js/datos.js`: mapa, rivales, premios, habilidades, tutorial y jugadas (posiciones en metros). Es lo que hay que editar para añadir contenido. En `duelos`, `f` regula la dificultad de cada rival, de -7 (muy fácil) a 8.
+- `js/datos.js`: mapas, rivales, jefes, premios, precios, habilidades, tutorial y jugadas del mapa 1 (posiciones en metros). `js/jugadas.js`: jugadas de los mapas 2 a 8. Es lo que hay que editar para añadir contenido. En `duelos`, `f` regula la dificultad de cada rival, de -7 (muy fácil) a 8.
 - `js/jugada.js`: física del balón, desmarques, fuera de juego, defensas y porteros.
 - `js/personaje.js`: colores, animaciones, bailes (`BAILE`) y prendas (`PRENDA`). `js/modelos.js`: mallas, generadas por `pruebas/convierte_modelos.py`.
 - `js/escena.js`: estadio, cámara y dibujo en 3D. Si el móvil va lento, baja sola la resolución y después quita las sombras.
 - `js/logica.js`: reglas de la isla. `js/dibujo.js`: dibujo en 2D. `js/juego.js`: menú, perfiles, pantallas, dedo y guardado.
 - `sw.js`: permite jugar sin conexión. Hay que subir `VERSION` cada vez que se cambie algo.
 - `modelos_origen/`: modelos originales. No hacen falta para jugar.
+
+## Jugadas de los mapas 2 a 8
+`node pruebas/disena.js 3 mapa-3.json` mueve formaciones de fútbol hasta que el jugador simulado (`pruebas/nino.js`) acierta lo previsto para ese rival. `node pruebas/disena.js junta CARPETA` junta los siete ficheros en `js/jugadas.js`. Las paradas siguen una fórmula (`vuelo`): el balón tarda cada vez menos, nunca menos de 0,9 s, y lleva más efecto. `node pruebas/disena.js repasa 3 mapa-3.json` rehace las que se desvíen.
+
+## Tienda y código
+Precios y monedas en `js/datos.js`. El código de un perfil (`aCodigo` y `deCodigo` en `js/logica.js`) guarda los premios por su orden en la lista: los premios nuevos van siempre al final. Lleva un control de errores, pero no está cifrado.
 
 ## Dificultad de los jefes
 `jefePorMapa` en `js/datos.js`: fuerza y segundos por toque de los mapas 1 a 8. `pruebas/reglas.js` falla si un jefe no es más difícil que el anterior.
@@ -30,9 +36,9 @@ Con GitHub Pages: en el repositorio, Settings > Pages > «Deploy from a branch»
 `python3 -m http.server 8000` en esta carpeta y abrir `http://localhost:8000`.
 
 ## Pruebas (Node y Playwright)
-- `node pruebas/reglas.js [jugadas]`: rivales accesibles, todas las jugadas con solución y acierto simulado según el pulso. En las paradas ese acierto no sirve para comparar dificultad entre ellas.
-- `node pruebas/premios.js`: objetos, cofres, elección de premios, habilidades en los mapas 2, 4 y 6 (con mapas simulados) y partidas antiguas.
-- `node pruebas/pantallas.js [carpeta de capturas] [partes]`: gana los 6 duelos con trazos en un iPhone simulado, y prueba cámara, baile enfocado, perfiles, personaje, tutorial, potencia del tiro, encuadre, puente, abandono, fallos, derrota, reloj y uso sin conexión.
+- `node pruebas/reglas.js`: en los 8 mapas se alcanza todo, la tormenta no castiga de más, la dificultad sube y no hay jugadas repetidas. `node pruebas/reglas.js m3 [n]` juega además las jugadas de un mapa n veces (`m3j`, solo las del jefe).
+- `node pruebas/premios.js`: objetos, cofres, premios, habilidades, tienda, código y partidas antiguas.
+- `node pruebas/pantallas.js [carpeta de capturas] [partes]`: gana los 6 duelos con trazos en un iPhone simulado, y prueba cámara, baile enfocado, perfiles, personaje, tutorial, potencia del tiro, encuadre, puente, abandono, fallos, derrota, reloj, tienda, código, instalación y uso sin conexión. Las partes `m2a`, `m2b`… `m8b` ganan los duelos de cada mapa nuevo y no se lanzan si no se piden.
 
 ## Terceros
 Modelos de personajes: Quaternius, «Ultimate Modular Men» y «Ultimate Modular Women» (CC0 1.0), recoloreados y combinados. three.js 0.149.0 (MIT). Lilita One y Nunito (SIL Open Font License 1.1).

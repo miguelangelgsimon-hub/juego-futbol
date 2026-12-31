@@ -2,7 +2,8 @@
 const Jugada = (() => {
   const G = { medio: 4, alto: 2.7, ancho: 11, fondo: 34 }, g = 9.8, PREP = .16;
   const lim = (x, a, b) => Math.max(a, Math.min(b, x)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const CLASE = { robot: { v: 0, r: .05 }, ninja: { v: .6, r: 0 }, gigante: { v: -.6, r: .3 }, nubarron: { v: .4, r: .05 } };
+  const CLASE = { robot: { v: 0, r: .05 }, ninja: { v: .6, r: 0 }, gigante: { v: -.6, r: .3 }, nubarron: { v: .4, r: .05 },
+    zarza: { v: 0, r: .22 }, duna: { v: .25, r: .1 }, escarcha: { v: .6, r: 0 }, voltaje: { v: .7, r: 0 }, colmillo: { v: .3, r: .15 }, magma: { v: 0, r: .3 }, tormenta: { v: .5, r: .1 } };
 
   function crear(def, at, fuerza, clase, reloj, azar = Math.random) {
     const e = { tipo: def.tipo, at, fuerza, clase, reloj: reloj || 0, queda: reloj || 0, t: 0, fin: null, toques: 0, ev: [] };

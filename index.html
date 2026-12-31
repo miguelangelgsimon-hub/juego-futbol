@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>El juego de Marcos</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="claude:search" content="Juego de rol y fútbol para móvil, en español. Se recorre una isla por casillas mientras avanza una tormenta y se ganan duelos con jugadas en 3D: se traza con el dedo la trayectoria del pase o del tiro, con efecto, y se para con el portero. Hay perfiles, ocho personajes con su baile y un tutorial. Parecido a los juegos de fútbol de trazar jugadas.">
+<meta name="claude:search" content="Juego de rol y fútbol para móvil, en español. Se recorre una isla por casillas mientras avanza una tormenta y se ganan duelos con jugadas en 3D: se traza con el dedo la trayectoria del pase o del tiro, con efecto, y se para con el portero. Tiene ocho mapas con su jefe, perfiles, ocho personajes con su baile, premios, una tienda con monedas del juego y un tutorial. Parecido a los juegos de fútbol de trazar jugadas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b1a78">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,17 +23,22 @@
     <nav id="menu" aria-label="Menú">
       <button id="bPerfil" class="claro"></button>
       <div id="mapas"></div>
-      <div class="rejilla"><button id="bMapas" class="claro">Mapas</button><button id="bPersonaje" class="claro">Personaje</button><button id="bEquipo" class="claro">Mi nivel</button><button id="bTutorial" class="claro">Tutorial</button><button id="bAyuda" class="claro">Ayuda</button><button id="bInstala" class="claro" hidden>Instalar</button></div>
+      <div class="rejilla"><button id="bMapas" class="claro">Mapas</button><button id="bPersonaje" class="claro">Personaje</button><button id="bEquipo" class="claro">Mi nivel</button><button id="bTienda" class="claro">Tienda</button><button id="bTutorial" class="claro">Tutorial</button><button id="bAyuda" class="claro">Ayuda</button><button id="bInstala" class="claro" hidden>Instalar</button></div>
     </nav>
   </section>
   <section id="perfiles" hidden>
     <header><button id="bVuelve" class="mini" aria-label="Volver">‹</button><h2>Perfiles</h2></header>
     <div id="lista"></div>
-    <footer><button id="bCrear">Crear perfil</button></footer>
+    <footer class="dos"><button id="bCrear">Crear perfil</button><button id="bUsar" class="claro">Usar un código</button></footer>
   </section>
   <section id="todos" hidden>
     <header><button id="bDeja" class="mini" aria-label="Volver">‹</button><h2>Mapas</h2><span id="suma"></span></header>
     <div id="islas"></div>
+  </section>
+  <section id="tienda" hidden>
+    <header><button id="bCierra" class="mini" aria-label="Volver">‹</button><h2>Tienda</h2><span class="saldo" role="img"><canvas id="mon" width="96" height="96" aria-hidden="true"></canvas><b id="saldo"></b></span></header>
+    <div id="puestos" role="group" aria-label="Secciones"></div>
+    <div id="genero"></div>
   </section>
   <section id="mapa" hidden>
     <header><button id="bSalir" class="mini" aria-label="Volver al inicio">‹</button><div id="vida" role="img"></div><button id="bHeroe" class="mini ancho">Nivel</button></header>
@@ -54,6 +59,7 @@
   </section>
   <div id="velo" hidden><div id="hoja" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 </main>
+<script src="js/jugadas.js"></script>
 <script src="js/datos.js"></script>
 <script src="js/logica.js"></script>
 <script src="js/dibujo.js"></script>

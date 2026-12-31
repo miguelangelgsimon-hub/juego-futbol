@@ -7,7 +7,7 @@ def todo(f): return [(f, 'Body Legs Feet Head')]
 def hombre(c): return [('men_casual2','Body'),('men_casual','Legs Feet'),(c,'Head')]
 def mujer(c): return [('women_casual','Body'),('women_adventurer','Legs Feet'),(c,'Head')]
 RECETAS = dict(marea=todo('men_beach'), cresta=todo('men_punk'), cometa=todo('men_spacesuit'), rancho=todo('men_farmer'), nova=todo('women_scifi'), bruma=todo('women_witch'), chispa=todo('women_punk'), sombra=todo('women_medieval'),
-  ninja=todo('men_swat'), nubarron=todo('men_king'), eq1=hombre('men_beach'), eq2=mujer('women_casual'), eq3=hombre('men_suit'), eq4=mujer('women_formal'), eq5=hombre('men_casual'))
+  ninja=todo('men_swat'), nubarron=todo('men_king'), zarza=todo('women_formal'), duna=todo('men_adventurer'), escarcha=todo('women_soldier'), voltaje=todo('women_suit'), colmillo=todo('men_suit'), magma=todo('men_worker'), eq1=hombre('men_beach'), eq2=mujer('women_casual'), eq3=hombre('men_suit'), eq4=mujer('women_formal'), eq5=hombre('men_casual'))
 H = ['Hips','Abdomen','Torso','Chest','Neck','Head','Shoulder.L','UpperArm.L','LowerArm.L','Hand.L','Shoulder.R','UpperArm.R','LowerArm.R','Hand.R','UpperLeg.L','LowerLeg.L','Foot.L','UpperLeg.R','LowerLeg.R','Foot.R']
 PA = {'Hips':None,'Abdomen':'Hips','Torso':'Abdomen','Chest':'Torso','Neck':'Chest','Head':'Neck','UpperLeg.L':'Hips','UpperLeg.R':'Hips'}
 for s in 'LR': PA.update({f'Shoulder.{s}':'Chest',f'UpperArm.{s}':f'Shoulder.{s}',f'LowerArm.{s}':f'UpperArm.{s}',f'Hand.{s}':f'LowerArm.{s}',f'LowerLeg.{s}':f'UpperLeg.{s}',f'Foot.{s}':f'LowerLeg.{s}'})
